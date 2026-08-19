@@ -1,0 +1,166 @@
+export interface ApiResponse<T> {
+  success: boolean;
+  message: string;
+  data: T;
+  errors?: string[] | null;
+}
+
+export type Role = 'CUSTOMER' | 'VENUE_PARTNER' | 'ADMIN';
+export type EventType = 'WEDDING' | 'ENGAGEMENT' | 'BIRTHDAY' | 'CORPORATE' | 'CONFERENCE' | 'ANNIVERSARY' | 'PARTY' | 'OTHER';
+
+export interface User {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  role: Role;
+}
+
+export interface VenueSummary {
+  id: number;
+  name: string;
+  city: string;
+  area: string;
+  address: string;
+  minCapacity: number;
+  maxCapacity: number;
+  minPrice: number;
+  maxPrice: number;
+  rating: number;
+  reviewCount: number;
+  venueType: string;
+  verified: boolean;
+  primaryImageUrl: string;
+  facilities: string[];
+  matchPercent?: number | null;
+}
+
+export interface Review {
+  id: number;
+  customerId: number;
+  customerName: string;
+  rating: number;
+  comment: string;
+  createdAt: string;
+}
+
+export interface VenueDetail extends VenueSummary {
+  description: string;
+  latitude?: number;
+  longitude?: number;
+  packagesNotes?: string;
+  ownerId?: number;
+  ownerName?: string;
+  imageUrls: string[];
+  reviews: Review[];
+}
+
+export interface EventRequirement {
+  id: number;
+  customerId: number;
+  customerName: string;
+  eventType: EventType;
+  city: string;
+  eventDate: string;
+  guestCount: number;
+  minBudget: number;
+  maxBudget: number;
+  requirements?: string;
+  facilities: string[];
+  status: string;
+  createdAt: string;
+}
+
+export interface CreateRequirement {
+  eventType: EventType;
+  city: string;
+  eventDate: string;
+  guestCount: number;
+  minBudget: number;
+  maxBudget: number;
+  requirements?: string;
+  facilities: string[];
+}
+
+export interface Lead {
+  id: number;
+  requirementId: number;
+  venueId: number;
+  venueName: string;
+  venueCity: string;
+  customerName: string;
+  eventType: EventType;
+  city: string;
+  eventDate: string;
+  guestCount: number;
+  minBudget: number;
+  maxBudget: number;
+  requirements?: string;
+  facilities: string[];
+  status: string;
+  createdAt: string;
+  quoted: boolean;
+}
+
+export interface Quote {
+  id: number;
+  leadId: number;
+  venueId: number;
+  venueName: string;
+  venueCity: string;
+  venueImageUrl?: string;
+  customerId: number;
+  customerName: string;
+  requirementId: number;
+  totalAmount: number;
+  cateringIncluded: boolean;
+  decorationIncluded: boolean;
+  parkingIncluded: boolean;
+  notes?: string;
+  validUntil?: string;
+  status: string;
+  createdAt: string;
+  eventDate?: string;
+  guestCount?: number;
+}
+
+export interface Booking {
+  id: number;
+  customerId: number;
+  customerName: string;
+  venueId: number;
+  venueName: string;
+  venueCity: string;
+  quoteId: number;
+  eventRequirementId: number;
+  bookingAmount: number;
+  platformCommission: number;
+  commissionRate: number;
+  status: string;
+  bookingDate: string;
+  createdAt: string;
+}
+
+export interface AdminDashboard {
+  totalVenues: number;
+  totalCustomers: number;
+  totalPartners: number;
+  activeLeads: number;
+  totalQuotes: number;
+  totalBookings: number;
+  totalGmv: number;
+  platformRevenue: number;
+}
+
+export interface PartnerDashboard {
+  totalLeads: number;
+  pendingLeads: number;
+  quotesSent: number;
+  bookings: number;
+  estimatedRevenue: number;
+  venueName: string;
+  venueCount: number;
+}
+
+export const FACILITY_OPTIONS = ['Parking', 'Catering', 'AC', 'Decoration', 'Rooms', 'DJ', 'Outdoor Space'];
+export const EVENT_TYPES: EventType[] = ['WEDDING', 'ENGAGEMENT', 'BIRTHDAY', 'CORPORATE', 'CONFERENCE', 'ANNIVERSARY', 'PARTY', 'OTHER'];

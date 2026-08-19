@@ -1,0 +1,25 @@
+# Build
+**/target/
+**/dist/
+**/node_modules/
+**/.angular/
+**/.idea/
+**/.vscode/
+**/*.iml
+
+# Env / secrets
+.env
+.env.local
+backend/src/main/resources/application-local.yml
+uploads/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Maven wrapper jar is committed; local maven download is not
+.mvn/wrapper/maven-wrapper.jar.download
