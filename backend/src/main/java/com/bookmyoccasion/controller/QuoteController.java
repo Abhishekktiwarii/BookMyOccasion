@@ -1,6 +1,7 @@
 package com.bookmyoccasion.controller;
 
 import com.bookmyoccasion.dto.ApiResponse;
+import com.bookmyoccasion.dto.BookingSummaryDto;
 import com.bookmyoccasion.dto.CreateQuoteRequest;
 import com.bookmyoccasion.dto.QuoteDto;
 import com.bookmyoccasion.service.QuoteService;
@@ -50,6 +51,16 @@ public class QuoteController {
     @GetMapping("/requirement/{requirementId}")
     public ResponseEntity<ApiResponse<List<QuoteDto>>> forRequirement(@PathVariable Long requirementId) {
         return ResponseEntity.ok(ApiResponse.ok(quoteService.forRequirement(requirementId)));
+    }
+
+    @GetMapping("/{id:\\d+}/booking-summary")
+    public ResponseEntity<ApiResponse<BookingSummaryDto>> bookingSummary(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(quoteService.bookingSummary(id)));
+    }
+
+    @PostMapping("/{id:\\d+}/select")
+    public ResponseEntity<ApiResponse<QuoteDto>> select(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok("Quote selected", quoteService.select(id)));
     }
 
     @GetMapping("/{id:\\d+}")

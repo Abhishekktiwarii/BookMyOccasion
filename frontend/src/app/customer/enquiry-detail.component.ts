@@ -45,6 +45,7 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
           @for (lead of leads; track lead.id) {
             <p>{{ lead.venueName }} <span class="muted">· {{ leadLabel(lead.status) }}</span></p>
           }
+          <a class="btn btn-primary" routerLink="/customer/quotes">View quotes</a>
           @if (!leads.length) {
             <p class="muted">Quotes have not been requested yet.</p>
             <a class="btn btn-primary" [routerLink]="['/recommendations', requirement.id]">See matches</a>

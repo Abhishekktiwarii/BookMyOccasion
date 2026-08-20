@@ -39,7 +39,7 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
       @if (topMatches.length > 0) {
         <div class="grid-3">
           @for (venue of topMatches; track venue.id) {
-            <app-venue-card [venue]="venue" [compared]="compare.has(venue.id)" (compare)="onCompare($event)" />
+            <app-venue-card [venue]="venue" [requirementId]="requirementId" [compared]="compare.has(venue.id)" (compare)="onCompare($event)" />
           }
         </div>
       }
@@ -51,7 +51,7 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
         </div>
         <div class="grid-3">
           @for (venue of moreMatches; track venue.id) {
-            <app-venue-card [venue]="venue" [compared]="compare.has(venue.id)" (compare)="onCompare($event)" />
+            <app-venue-card [venue]="venue" [requirementId]="requirementId" [compared]="compare.has(venue.id)" (compare)="onCompare($event)" />
           }
         </div>
       }
@@ -185,7 +185,7 @@ export class RecommendationsComponent implements OnInit {
       rating: item.rating,
       reviewCount: item.reviewCount,
       venueType: item.venueType,
-      verified: false,
+      verified: !!item.verified,
       primaryImageUrl: item.primaryImage,
       facilities: item.facilities || [],
       matchPercent: Math.round(item.matchScore),

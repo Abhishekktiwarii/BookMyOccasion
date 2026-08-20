@@ -41,7 +41,7 @@ import java.util.List;
 public class DataSeeder implements CommandLineRunner {
 
     private static final Logger log = LoggerFactory.getLogger(DataSeeder.class);
-    private static final BigDecimal COMMISSION = new BigDecimal("0.07");
+    private static final BigDecimal COMMISSION = new BigDecimal("0.08");
 
     private static final String[] PHOTOS = {
             "https://images.unsplash.com/photo-1519167758481-83f29da8c12f?auto=format&fit=crop&w=1400&q=80",
@@ -97,6 +97,7 @@ public class DataSeeder implements CommandLineRunner {
     @Transactional
     public void run(String... args) {
         backfillLeadStatuses();
+        backfillQuoteStatuses();
         if (userRepository.count() > 0) {
             backfillPasswords();
             int added = seedMissingPuneVenues();
@@ -105,6 +106,7 @@ public class DataSeeder implements CommandLineRunner {
             } else {
                 log.info("Seed data already present — skipping full seed. Venues: {}", venueRepository.count());
             }
+            syncRatingsFromReviews();
             return;
         }
 
@@ -130,6 +132,7 @@ public class DataSeeder implements CommandLineRunner {
         review(c3, grand, 4, "Palace-like setting. Quotes were transparent and close to the listed range.");
         review(customer, garden, 5, "The lawn looked magical in the evening. Parking was ample for our guests.");
         review(c4, royal, 4, "Slightly premium priced, but the finish justified it.");
+        syncRatingsFromReviews();
 
         EventRequirement req1 = requirement(c2, EventType.WEDDING, "Pune", LocalDate.now().minusDays(40), 480, 500000, 900000,
                 "Classy wedding with parking and catering", List.of("Parking", "Catering", "AC"), RequirementStatus.BOOKED);
@@ -152,10 +155,10 @@ public class DataSeeder implements CommandLineRunner {
         lead(open, royal, LeadStatus.NEW);
         lead(open, grand, LeadStatus.VIEWED);
 
-        Quote q1 = quote(l1, royal, c2, 620000, true, true, true, "Includes mandap, 2 meals and valet.", QuoteStatus.ACCEPTED);
+        Quote q1 = quote(l1, royal, c2, 620000, true, true, true, "Includes mandap, 2 meals and valet.", QuoteStatus.BOOKED);
         quote(l2, grand, c2, 780000, true, false, true, "Decoration extra at ₹1.2L.", QuoteStatus.REJECTED);
-        Quote q3 = quote(l3, oakwood, c3, 310000, true, false, true, "AV included.", QuoteStatus.ACCEPTED);
-        Quote q4 = quote(l4, pinnacle, c4, 980000, true, true, true, "Ballroom buyout for 350.", QuoteStatus.ACCEPTED);
+        Quote q3 = quote(l3, oakwood, c3, 310000, true, false, true, "AV included.", QuoteStatus.BOOKED);
+        Quote q4 = quote(l4, pinnacle, c4, 980000, true, true, true, "Ballroom buyout for 350.", QuoteStatus.BOOKED);
         quote(l5, magenta, c2, 210000, true, true, true, "Valid for 10 days.", QuoteStatus.SENT);
 
         booking(c2, royal, q1, req1, 620000);
@@ -301,6 +304,32 @@ public class DataSeeder implements CommandLineRunner {
         }
     }
 
+    private void backfillQuoteStatuses() {
+        try {
+            entityManager.createNativeQuery("UPDATE quotes SET status = 'BOOKED' WHERE status = 'ACCEPTED'").executeUpdate();
+            entityManager.createNativeQuery("""
+                    UPDATE bookings SET total_venue_value = booking_amount
+                    WHERE total_venue_value IS NULL
+                    """).executeUpdate();
+            entityManager.createNativeQuery("""
+                    UPDATE bookings SET amount_paid = booking_amount
+                    WHERE amount_paid IS NULL
+                    """).executeUpdate();
+            entityManager.createNativeQuery("""
+                    UPDATE bookings SET balance_amount = 0 WHERE balance_amount IS NULL
+                    """).executeUpdate();
+            entityManager.createNativeQuery("""
+                    UPDATE bookings SET venue_held_amount = GREATEST(booking_amount - platform_commission, 0)
+                    WHERE venue_held_amount IS NULL
+                    """).executeUpdate();
+            entityManager.createNativeQuery("""
+                    UPDATE bookings SET payment_type = 'FULL_PAYMENT' WHERE payment_type IS NULL
+                    """).executeUpdate();
+        } catch (RuntimeException ex) {
+            log.debug("Quote status backfill skipped: {}", ex.getMessage());
+        }
+    }
+
     private void backfillPasswords() {
         String hash = passwordEncoder.encode(demoPassword);
         List<User> missing = userRepository.findByPasswordHashIsNull();
@@ -373,6 +402,29 @@ public class DataSeeder implements CommandLineRunner {
         reviewRepository.save(review);
     }
 
+    private void syncRatingsFromReviews() {
+        java.util.Map<Long, java.util.List<Review>> byVenue = new java.util.HashMap<>();
+        for (Review review : reviewRepository.findAll()) {
+            if (review.getVenue() == null || review.getVenue().getId() == null) {
+                continue;
+            }
+            byVenue.computeIfAbsent(review.getVenue().getId(), key -> new java.util.ArrayList<>()).add(review);
+        }
+        for (java.util.Map.Entry<Long, java.util.List<Review>> entry : byVenue.entrySet()) {
+            Venue venue = venueRepository.findById(entry.getKey()).orElse(null);
+            if (venue == null) {
+                continue;
+            }
+            java.math.BigDecimal average = com.bookmyoccasion.service.VenueRatingCalculator.average(
+                    entry.getValue().stream().map(Review::getRating).toList());
+            if (average != null) {
+                venue.setRating(average);
+                venue.setReviewCount(entry.getValue().size());
+                venueRepository.save(venue);
+            }
+        }
+    }
+
     private EventRequirement requirement(User customer, EventType type, String city, LocalDate date, int guests,
                                          int min, int max, String notes, List<String> facilities, RequirementStatus status) {
         EventRequirement requirement = new EventRequirement();
@@ -426,7 +478,13 @@ public class DataSeeder implements CommandLineRunner {
         booking.setQuote(quote);
         booking.setEventRequirement(requirement);
         booking.setBookingAmount(BigDecimal.valueOf(amount));
-        booking.setManchCommission(BigDecimal.valueOf(amount).multiply(COMMISSION).setScale(2, RoundingMode.HALF_UP));
+        booking.setTotalVenueValue(BigDecimal.valueOf(amount));
+        BigDecimal commission = BigDecimal.valueOf(amount).multiply(COMMISSION).setScale(2, RoundingMode.HALF_UP);
+        booking.setManchCommission(commission);
+        booking.setAmountPaid(BigDecimal.valueOf(amount));
+        booking.setBalanceAmount(BigDecimal.ZERO);
+        booking.setVenueHeldAmount(BigDecimal.valueOf(amount).subtract(commission));
+        booking.setPaymentType(com.bookmyoccasion.enums.PaymentType.FULL_PAYMENT);
         booking.setStatus(BookingStatus.CONFIRMED);
         booking.setBookingDate(requirement.getEventDate());
         bookingRepository.save(booking);

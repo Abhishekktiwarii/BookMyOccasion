@@ -94,7 +94,7 @@ public class LeadService {
     public List<LeadDto> partnerLeads() {
         User partner = authService.requireRole(Role.VENUE_PARTNER, Role.ADMIN);
         List<Lead> leads = partner.getRole() == Role.ADMIN
-                ? leadRepository.findAll()
+                ? leadRepository.findAllByOrderByCreatedAtDesc()
                 : leadRepository.findByVenue_Owner_IdOrderByCreatedAtDesc(partner.getId());
         return leads.stream().map(this::toDto).toList();
     }
@@ -240,7 +240,8 @@ public class LeadService {
     LeadDto toDto(Lead lead) {
         EventRequirement requirement = lead.getRequirement();
         Venue venue = lead.getVenue();
-        boolean quoted = quoteRepository.findByLead_Id(lead.getId()).isPresent();
+        var quote = quoteRepository.findByLead_Id(lead.getId());
+        boolean quoted = quote.isPresent() || lead.getStatus() == LeadStatus.QUOTE_SENT;
         List<String> facilities = requirement.getFacilities() == null
                 ? List.of()
                 : new ArrayList<>(requirement.getFacilities());
@@ -250,6 +251,7 @@ public class LeadService {
                 .venueId(venue.getId())
                 .venueName(venue.getName())
                 .venueCity(venue.getCity())
+                .customerId(requirement.getCustomer().getId())
                 .customerName(requirement.getCustomer().getName())
                 .eventType(requirement.getEventType())
                 .city(requirement.getCity())
@@ -261,8 +263,10 @@ public class LeadService {
                 .facilities(facilities)
                 .status(lead.getStatus())
                 .createdAt(lead.getCreatedAt())
-                .quoted(quoted || lead.getStatus() == LeadStatus.QUOTE_SENT)
+                .quoted(quoted)
                 .preferred(lead.isPreferred())
+                .quoteId(quote.map(q -> q.getId()).orElse(null))
+                .quoteStatus(quote.map(q -> q.getStatus()).orElse(null))
                 .build();
     }
 }

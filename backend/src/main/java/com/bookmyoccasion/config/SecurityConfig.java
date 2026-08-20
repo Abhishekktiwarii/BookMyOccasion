@@ -57,12 +57,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers("/api/health").permitAll()
                         .requestMatchers("/api/auth/login", "/api/auth/signup", "/api/auth/forgot-password").permitAll()
-                        .requestMatchers(HttpMethod.GET,
-                                "/api/venues",
-                                "/api/venues/featured",
-                                "/api/venues/cities",
-                                "/api/venues/compare",
-                                "/api/venues/{id:\\d+}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/venues", "/api/venues/**").permitAll()
                         .requestMatchers("/images/**").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/partner/**").hasAnyRole("VENUE_PARTNER", "ADMIN")

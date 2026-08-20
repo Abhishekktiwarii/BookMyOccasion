@@ -2,9 +2,8 @@ package com.bookmyoccasion.entity;
 
 import com.bookmyoccasion.enums.QuoteStatus;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -72,7 +71,7 @@ public class Quote {
     private LocalDate validUntil;
 
     @NotNull
-    @Enumerated(EnumType.STRING)
+    @Convert(converter = QuoteStatusConverter.class)
     @Column(nullable = false, length = 40)
     private QuoteStatus status;
 

@@ -1,7 +1,9 @@
 package com.bookmyoccasion.service;
 
+import com.bookmyoccasion.dto.BookingSummaryDto;
 import com.bookmyoccasion.dto.CreateQuoteRequest;
 import com.bookmyoccasion.dto.QuoteDto;
+import com.bookmyoccasion.entity.EventRequirement;
 import com.bookmyoccasion.entity.Lead;
 import com.bookmyoccasion.entity.Quote;
 import com.bookmyoccasion.entity.User;
@@ -20,6 +22,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
 import java.util.List;
 
 @Service
@@ -96,18 +99,59 @@ public class QuoteService {
 
     @Transactional(readOnly = true)
     public QuoteDto get(Long id) {
-        User user = authService.requireUser();
-        Quote quote = quoteRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Quote not found"));
-        quote.getVenue().getImages().size();
-        quote.getLead().getRequirement().getEventType();
-        boolean customer = quote.getCustomer().getId().equals(user.getId());
-        boolean owner = quote.getVenue().getOwner() != null && quote.getVenue().getOwner().getId().equals(user.getId());
-        boolean admin = user.getRole() == Role.ADMIN;
-        if (!customer && !owner && !admin) {
-            throw new ForbiddenException("You cannot view this quote.");
+        return toDto(loadVisibleQuote(id));
+    }
+
+    @Transactional
+    public QuoteDto select(Long quoteId) {
+        User customer = authService.requireRole(Role.CUSTOMER, Role.ADMIN);
+        Quote quote = loadQuote(quoteId);
+        persistExpiry(quote);
+        boolean siblingBooked = hasBookedSibling(quote);
+        String reason = QuoteRules.selectionBlockReason(
+                quote,
+                customer.getRole() == Role.ADMIN ? quote.getCustomer().getId() : customer.getId(),
+                siblingBooked,
+                LocalDate.now()
+        );
+        if (reason != null) {
+            if ("This quote does not belong to your event.".equals(reason)) {
+                throw new ForbiddenException(reason);
+            }
+            throw new BadRequestException(reason);
         }
-        return toDto(quote);
+        if (QuoteRules.isSelected(quote)) {
+            return toDto(quote);
+        }
+        Long requirementId = quote.getLead().getRequirement().getId();
+        quoteRepository.findByLead_Requirement_IdAndStatus(requirementId, QuoteStatus.SELECTED).forEach(other -> {
+            if (!other.getId().equals(quote.getId())) {
+                other.setStatus(QuoteStatus.SENT);
+                quoteRepository.save(other);
+            }
+        });
+        quote.setStatus(QuoteStatus.SELECTED);
+        return toDto(quoteRepository.save(quote));
+    }
+
+    @Transactional(readOnly = true)
+    public BookingSummaryDto bookingSummary(Long quoteId) {
+        User customer = authService.requireRole(Role.CUSTOMER, Role.ADMIN);
+        Quote quote = loadQuote(quoteId);
+        boolean siblingBooked = hasBookedSibling(quote) && !QuoteRules.isBooked(quote);
+        String reason = QuoteRules.summaryBlockReason(
+                quote,
+                customer.getRole() == Role.ADMIN ? quote.getCustomer().getId() : customer.getId(),
+                siblingBooked,
+                LocalDate.now()
+        );
+        if (reason != null) {
+            if ("This quote does not belong to your event.".equals(reason)) {
+                throw new ForbiddenException(reason);
+            }
+            throw new BadRequestException(reason);
+        }
+        return toSummary(quote);
     }
 
     @Transactional(readOnly = true)
@@ -148,23 +192,120 @@ public class QuoteService {
         throw new ForbiddenException("You can only view your own quotes");
     }
 
+    private Quote loadVisibleQuote(Long id) {
+        User user = authService.requireUser();
+        Quote quote = loadQuote(id);
+        boolean customer = quote.getCustomer().getId().equals(user.getId());
+        boolean owner = quote.getVenue().getOwner() != null && quote.getVenue().getOwner().getId().equals(user.getId());
+        boolean admin = user.getRole() == Role.ADMIN;
+        if (!customer && !owner && !admin) {
+            throw new ForbiddenException("You cannot view this quote.");
+        }
+        return quote;
+    }
+
+    private Quote loadQuote(Long id) {
+        Quote quote = quoteRepository.findDetailedById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Quote not found"));
+        quote.getVenue().getImages().size();
+        quote.getLead().getRequirement().getFacilities().size();
+        return quote;
+    }
+
+    private boolean hasBookedSibling(Quote quote) {
+        Long requirementId = quote.getLead().getRequirement().getId();
+        return quoteRepository.findByLead_Requirement_IdAndStatus(requirementId, QuoteStatus.BOOKED).stream()
+                .anyMatch(item -> !item.getId().equals(quote.getId()));
+    }
+
+    private void persistExpiry(Quote quote) {
+        if (quote.getStatus() != QuoteStatus.EXPIRED && QuoteRules.isExpired(quote, LocalDate.now())) {
+            quote.setStatus(QuoteStatus.EXPIRED);
+            quoteRepository.save(quote);
+        }
+    }
+
+    private BookingSummaryDto toSummary(Quote quote) {
+        QuoteDto dto = toDto(quote);
+        EventRequirement requirement = quote.getLead().getRequirement();
+        Venue venue = quote.getVenue();
+        return BookingSummaryDto.builder()
+                .quote(dto)
+                .venue(BookingSummaryDto.VenueBrief.builder()
+                        .id(venue.getId())
+                        .name(venue.getName())
+                        .city(venue.getCity())
+                        .area(venue.getArea())
+                        .address(venue.getAddress())
+                        .rating(venue.getRating())
+                        .reviewCount(venue.getReviewCount())
+                        .imageUrl(dto.getVenueImageUrl())
+                        .build())
+                .customer(BookingSummaryDto.CustomerBrief.builder()
+                        .id(quote.getCustomer().getId())
+                        .name(quote.getCustomer().getName())
+                        .build())
+                .requirement(BookingSummaryDto.RequirementBrief.builder()
+                        .id(requirement.getId())
+                        .eventType(requirement.getEventType())
+                        .city(requirement.getCity())
+                        .eventDate(requirement.getEventDate())
+                        .guestCount(requirement.getGuestCount())
+                        .minBudget(requirement.getMinBudget())
+                        .maxBudget(requirement.getMaxBudget())
+                        .requirements(requirement.getRequirements())
+                        .facilities(dto.getFacilities())
+                        .build())
+                .bookingAmount(quote.getTotalAmount())
+                .includedServices(BookingSummaryDto.IncludedServices.builder()
+                        .catering(quote.isCateringIncluded())
+                        .decoration(quote.isDecorationIncluded())
+                        .parking(quote.isParkingIncluded())
+                        .build())
+                .quoteValidity(quote.getValidUntil())
+                .selected(QuoteRules.isSelected(quote) || QuoteRules.isBooked(quote))
+                .status(quote.getStatus())
+                .build();
+    }
+
     public QuoteDto toDto(Quote quote) {
         String image = quote.getVenue().getImages().stream()
                 .filter(VenueImage::isPrimary)
                 .map(VenueImage::getImageUrl)
                 .findFirst()
                 .orElse(null);
+        EventRequirement requirement = quote.getLead().getRequirement();
+        List<String> facilities = requirement.getFacilities() == null
+                ? List.of()
+                : new ArrayList<>(requirement.getFacilities());
+        boolean expired = QuoteRules.isExpired(quote, LocalDate.now());
+        boolean siblingBooked = false;
+        try {
+            siblingBooked = hasBookedSibling(quote);
+        } catch (RuntimeException ignored) {
+            siblingBooked = false;
+        }
+        boolean bookable = QuoteRules.selectionBlockReason(quote, quote.getCustomer().getId(), siblingBooked, LocalDate.now()) == null;
         return QuoteDto.builder()
                 .id(quote.getId())
                 .leadId(quote.getLead().getId())
                 .venueId(quote.getVenue().getId())
                 .venueName(quote.getVenue().getName())
                 .venueCity(quote.getVenue().getCity())
+                .venueArea(quote.getVenue().getArea())
+                .venueAddress(quote.getVenue().getAddress())
+                .venueRating(quote.getVenue().getRating())
+                .venueReviewCount(quote.getVenue().getReviewCount())
                 .venueImageUrl(image)
                 .customerId(quote.getCustomer().getId())
                 .customerName(quote.getCustomer().getName())
-                .requirementId(quote.getLead().getRequirement().getId())
-                .eventType(quote.getLead().getRequirement().getEventType())
+                .requirementId(requirement.getId())
+                .eventType(requirement.getEventType())
+                .city(requirement.getCity())
+                .minBudget(requirement.getMinBudget())
+                .maxBudget(requirement.getMaxBudget())
+                .requirements(requirement.getRequirements())
+                .facilities(facilities)
                 .totalAmount(quote.getTotalAmount())
                 .cateringIncluded(quote.isCateringIncluded())
                 .decorationIncluded(quote.isDecorationIncluded())
@@ -172,9 +313,29 @@ public class QuoteService {
                 .notes(quote.getNotes())
                 .validUntil(quote.getValidUntil())
                 .status(quote.getStatus())
+                .selected(QuoteRules.isSelected(quote))
+                .expired(expired)
+                .bookable(bookable)
+                .lifecycleStage(lifecycleStage(quote.getStatus(), expired))
                 .createdAt(quote.getCreatedAt())
-                .eventDate(quote.getLead().getRequirement().getEventDate())
-                .guestCount(quote.getLead().getRequirement().getGuestCount())
+                .eventDate(requirement.getEventDate())
+                .guestCount(requirement.getGuestCount())
                 .build();
+    }
+
+    private String lifecycleStage(QuoteStatus status, boolean expired) {
+        if (expired || status == QuoteStatus.EXPIRED) {
+            return "EXPIRED";
+        }
+        if (status == QuoteStatus.BOOKED) {
+            return "BOOKED";
+        }
+        if (status == QuoteStatus.SELECTED) {
+            return "SELECTED";
+        }
+        if (status == QuoteStatus.REJECTED) {
+            return "REJECTED";
+        }
+        return "UNDER_REVIEW";
     }
 }

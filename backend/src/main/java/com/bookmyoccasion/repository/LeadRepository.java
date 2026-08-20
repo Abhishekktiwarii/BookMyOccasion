@@ -13,6 +13,8 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
 
     boolean existsByRequirement_IdAndVenue_Id(Long requirementId, Long venueId);
 
+    List<Lead> findAllByOrderByCreatedAtDesc();
+
     List<Lead> findByRequirement_IdOrderByCreatedAtDesc(Long requirementId);
 
     List<Lead> findByVenue_IdOrderByCreatedAtDesc(Long venueId);

@@ -17,8 +17,15 @@ import { MarketplaceService } from '../core/services/marketplace.service';
         <article class="metric"><span>Quotes Sent</span><strong>{{ stats?.quotesSent || 0 }}</strong></article>
         <article class="metric"><span>Bookings</span><strong>{{ stats?.bookings || 0 }}</strong></article>
       </div>
+      <h2>Manch wallet</h2>
+      <div class="metrics">
+        <article class="metric"><span>Available Balance</span><strong>{{ compact(stats?.availableBalance || 0) }}</strong></article>
+        <article class="metric"><span>Held Balance</span><strong>{{ compact(stats?.heldBalance || 0) }}</strong></article>
+        <article class="metric metric-wide"><span>Total Earned</span><strong>{{ compact(stats?.totalEarned || 0) }}</strong></article>
+      </div>
       <div class="toolbar">
         <a routerLink="/partner/leads" class="btn btn-primary">View leads</a>
+        <a routerLink="/partner/wallet" class="btn btn-ghost">Wallet</a>
         <a routerLink="/partner/quotes" class="btn btn-ghost">Quotes</a>
       </div>
       <h2>Recent leads</h2>

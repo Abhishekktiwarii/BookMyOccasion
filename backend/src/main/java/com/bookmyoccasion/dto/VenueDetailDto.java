@@ -33,5 +33,11 @@ public class VenueDetailDto {
     private String primaryImageUrl;
     private List<String> facilities;
     private List<ReviewDto> reviews;
+    private List<CustomerPhotoDto> customerPhotos;
     private Integer matchPercent;
+    private String matchingSummary;
+    private boolean topRated;
+    private boolean bestMatch;
+    private Long bookableQuoteId;
+    private List<ReviewableBookingDto> reviewableBookings;
 }

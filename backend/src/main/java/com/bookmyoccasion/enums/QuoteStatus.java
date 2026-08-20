@@ -2,7 +2,8 @@ package com.bookmyoccasion.enums;
 
 public enum QuoteStatus {
     SENT,
-    ACCEPTED,
+    SELECTED,
     REJECTED,
-    EXPIRED
+    EXPIRED,
+    BOOKED
 }

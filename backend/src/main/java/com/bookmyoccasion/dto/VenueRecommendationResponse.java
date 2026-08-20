@@ -24,6 +24,7 @@ public class VenueRecommendationResponse {
     private Integer reviewCount;
     private String primaryImage;
     private List<String> facilities;
+    private boolean verified;
     private BigDecimal matchScore;
     private String matchingSummary;
 }

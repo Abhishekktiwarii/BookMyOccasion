@@ -44,7 +44,10 @@ public class VenueController {
     }
 
     @GetMapping("/{id:\\d+}")
-    public ResponseEntity<ApiResponse<VenueDetailDto>> get(@PathVariable Long id) {
-        return ResponseEntity.ok(ApiResponse.ok(venueService.getById(id)));
+    public ResponseEntity<ApiResponse<VenueDetailDto>> get(
+            @PathVariable Long id,
+            @RequestParam(required = false) Long requirementId
+    ) {
+        return ResponseEntity.ok(ApiResponse.ok(venueService.getById(id, requirementId)));
     }
 }

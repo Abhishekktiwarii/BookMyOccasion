@@ -16,8 +16,9 @@ export class VenueService {
     return this.http.get<ApiResponse<VenueSummary[]>>('/api/venues/featured');
   }
 
-  get(id: number): Observable<ApiResponse<VenueDetail>> {
-    return this.http.get<ApiResponse<VenueDetail>>(`/api/venues/${id}`);
+  get(id: number, requirementId?: number | null): Observable<ApiResponse<VenueDetail>> {
+    const query = requirementId ? `?requirementId=${requirementId}` : '';
+    return this.http.get<ApiResponse<VenueDetail>>(`/api/venues/${id}${query}`);
   }
 
   compare(ids: number[]): Observable<ApiResponse<VenueSummary[]>> {

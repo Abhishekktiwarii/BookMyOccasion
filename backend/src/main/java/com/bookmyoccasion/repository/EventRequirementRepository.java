@@ -8,4 +8,6 @@ import java.util.List;
 public interface EventRequirementRepository extends JpaRepository<EventRequirement, Long> {
 
     List<EventRequirement> findByCustomer_IdOrderByCreatedAtDesc(Long customerId);
+
+    long countByCustomer_Id(Long customerId);
 }

@@ -19,4 +19,7 @@ public class PartnerDashboardDto {
     private String venueName;
     private long venueCount;
     private List<LeadDto> recentLeads;
+    private BigDecimal availableBalance;
+    private BigDecimal heldBalance;
+    private BigDecimal totalEarned;
 }

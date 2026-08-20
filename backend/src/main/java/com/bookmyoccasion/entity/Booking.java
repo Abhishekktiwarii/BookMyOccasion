@@ -1,6 +1,7 @@
 package com.bookmyoccasion.entity;
 
 import com.bookmyoccasion.enums.BookingStatus;
+import com.bookmyoccasion.enums.PaymentType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -60,10 +61,26 @@ public class Booking {
     @Column(nullable = false, precision = 12, scale = 2)
     private BigDecimal bookingAmount;
 
+    @Column(precision = 12, scale = 2)
+    private BigDecimal totalVenueValue;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal amountPaid = BigDecimal.ZERO;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal balanceAmount = BigDecimal.ZERO;
+
     @NotNull
     @DecimalMin("0.00")
     @Column(name = "platform_commission", nullable = false, precision = 12, scale = 2)
     private BigDecimal manchCommission;
+
+    @Column(precision = 12, scale = 2)
+    private BigDecimal venueHeldAmount = BigDecimal.ZERO;
+
+    @Enumerated(EnumType.STRING)
+    @Column(length = 40)
+    private PaymentType paymentType;
 
     @NotNull
     @Enumerated(EnumType.STRING)
@@ -84,6 +101,18 @@ public class Booking {
         }
         if (status == null) {
             status = BookingStatus.CONFIRMED;
+        }
+        if (totalVenueValue == null) {
+            totalVenueValue = bookingAmount;
+        }
+        if (amountPaid == null) {
+            amountPaid = BigDecimal.ZERO;
+        }
+        if (balanceAmount == null) {
+            balanceAmount = BigDecimal.ZERO;
+        }
+        if (venueHeldAmount == null) {
+            venueHeldAmount = BigDecimal.ZERO;
         }
     }
 }

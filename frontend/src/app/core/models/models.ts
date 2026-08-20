@@ -30,6 +30,7 @@ export interface VenueSummary {
   reviewCount: number;
   venueType: string;
   verified: boolean;
+  ownerName?: string;
   primaryImageUrl: string;
   facilities: string[];
   matchPercent?: number | null;
@@ -53,6 +54,7 @@ export interface VenueRecommendation {
   facilities: string[];
   matchScore: number;
   matchingSummary: string;
+  verified?: boolean;
 }
 
 export interface RecommendationPage {
@@ -71,6 +73,37 @@ export interface Review {
   rating: number;
   comment: string;
   createdAt: string;
+  verifiedBooking?: boolean;
+  hidden?: boolean;
+  venueId?: number;
+  venueName?: string;
+}
+
+export interface CustomerPhoto {
+  id: number;
+  venueId: number;
+  imageUrl: string;
+  caption?: string;
+  customerName: string;
+  eventDate?: string;
+  createdAt: string;
+  verifiedBooking?: boolean;
+}
+
+export interface ReviewableBooking {
+  bookingId: number;
+  venueId: number;
+  venueName: string;
+  eventDate: string;
+  reviewed: boolean;
+  photoCount: number;
+}
+
+export interface VenueRating {
+  venueId: number;
+  rating: number | null;
+  reviewCount: number;
+  fromReviews: boolean;
 }
 
 export interface VenueDetail extends VenueSummary {
@@ -82,6 +115,12 @@ export interface VenueDetail extends VenueSummary {
   ownerName?: string;
   imageUrls: string[];
   reviews: Review[];
+  customerPhotos?: CustomerPhoto[];
+  matchingSummary?: string | null;
+  topRated?: boolean;
+  bestMatch?: boolean;
+  bookableQuoteId?: number | null;
+  reviewableBookings?: ReviewableBooking[];
 }
 
 export interface EventRequirement {
@@ -117,6 +156,7 @@ export interface Lead {
   venueId: number;
   venueName: string;
   venueCity: string;
+  customerId?: number;
   customerName: string;
   eventType: EventType;
   city: string;
@@ -130,6 +170,8 @@ export interface Lead {
   createdAt: string;
   quoted: boolean;
   preferred?: boolean;
+  quoteId?: number;
+  quoteStatus?: string;
 }
 
 export interface Quote {
@@ -138,11 +180,20 @@ export interface Quote {
   venueId: number;
   venueName: string;
   venueCity: string;
+  venueArea?: string;
+  venueAddress?: string;
+  venueRating?: number;
+  venueReviewCount?: number;
   venueImageUrl?: string;
   customerId: number;
   customerName: string;
   requirementId: number;
   eventType?: EventType;
+  city?: string;
+  minBudget?: number;
+  maxBudget?: number;
+  requirements?: string;
+  facilities?: string[];
   totalAmount: number;
   cateringIncluded: boolean;
   decorationIncluded: boolean;
@@ -150,9 +201,44 @@ export interface Quote {
   notes?: string;
   validUntil?: string;
   status: string;
+  selected?: boolean;
+  expired?: boolean;
+  bookable?: boolean;
+  lifecycleStage?: string;
   createdAt: string;
   eventDate?: string;
   guestCount?: number;
+}
+
+export interface BookingSummary {
+  quote: Quote;
+  venue: {
+    id: number;
+    name: string;
+    city: string;
+    area: string;
+    address?: string;
+    rating?: number;
+    reviewCount?: number;
+    imageUrl?: string;
+  };
+  customer: { id: number; name: string };
+  requirement: {
+    id: number;
+    eventType: EventType;
+    city: string;
+    eventDate: string;
+    guestCount: number;
+    minBudget: number;
+    maxBudget: number;
+    requirements?: string;
+    facilities: string[];
+  };
+  bookingAmount: number;
+  includedServices: { catering: boolean; decoration: boolean; parking: boolean };
+  quoteValidity?: string;
+  selected: boolean;
+  status: string;
 }
 
 export interface Booking {
@@ -164,12 +250,96 @@ export interface Booking {
   venueCity: string;
   quoteId: number;
   eventRequirementId: number;
+  eventType?: EventType;
+  guestCount?: number;
   bookingAmount: number;
+  totalVenueValue?: number;
+  amountPaid?: number;
+  balanceAmount?: number;
   platformCommission: number;
+  manchCommission?: number;
   commissionRate: number;
+  venueHeldAmount?: number;
+  remainingDirectPayment?: number;
+  paymentType?: 'BOOKING_AMOUNT' | 'FULL_PAYMENT';
+  paymentTypeLabel?: string;
   status: string;
+  settlementStatus?: string;
   bookingDate: string;
   createdAt: string;
+  invoiceId?: number;
+  invoiceNumber?: string;
+  transactionReference?: string;
+  reviewed?: boolean;
+}
+
+export interface Availability {
+  available: boolean;
+  venueId: number;
+  venueName?: string;
+  eventDate: string;
+  message?: string;
+}
+
+export interface Payment {
+  id: number;
+  bookingId?: number;
+  customerId: number;
+  amount: number;
+  paymentType: 'BOOKING_AMOUNT' | 'FULL_PAYMENT';
+  status: string;
+  transactionReference?: string;
+  provider?: string;
+  createdAt: string;
+}
+
+export interface Invoice {
+  id: number;
+  invoiceNumber: string;
+  bookingId: number;
+  customerId: number;
+  customerName: string;
+  venueId: number;
+  venueName: string;
+  eventType?: EventType;
+  eventDate?: string;
+  guestCount?: number;
+  totalAmount: number;
+  amountPaid: number;
+  balanceAmount: number;
+  commission: number;
+  paymentType: 'BOOKING_AMOUNT' | 'FULL_PAYMENT';
+  paymentTypeLabel?: string;
+  status: string;
+  issuedAt: string;
+}
+
+export interface CheckoutResult {
+  booking: Booking;
+  payment: Payment;
+  invoice: Invoice;
+}
+
+export interface WalletTransaction {
+  id: number;
+  venueId: number;
+  venueName?: string;
+  bookingId?: number;
+  amount: number;
+  transactionType: string;
+  status: string;
+  description?: string;
+  reference?: string;
+  createdAt: string;
+}
+
+export interface Wallet {
+  availableBalance: number;
+  heldBalance: number;
+  totalEarned: number;
+  totalWithdrawn: number;
+  venues: { venueId: number; venueName: string; availableBalance: number; heldBalance: number; totalWithdrawn: number }[];
+  recentTransactions: WalletTransaction[];
 }
 
 export interface AdminDashboard {
@@ -179,8 +349,76 @@ export interface AdminDashboard {
   activeLeads: number;
   totalQuotes: number;
   totalBookings: number;
+  venues?: number;
+  customers?: number;
+  quotes?: number;
+  bookings?: number;
   totalGmv: number;
+  gmv?: number;
   platformRevenue: number;
+  manchRevenue?: number;
+  customerPayments?: number;
+  heldBalance?: number;
+  releasedBalance?: number;
+  availableBalance?: number;
+  withdrawals?: number;
+  insights?: AdminInsights;
+  monthly?: AdminMonthPoint[];
+  bookingStatusCounts?: { status: string; count: number }[];
+}
+
+export interface AdminInsights {
+  mostActiveCity?: string | null;
+  mostBookedVenue?: string | null;
+  averageBookingValue?: number | null;
+  averageQuoteValue?: number | null;
+  leadToQuotePercent?: number | null;
+  quoteToBookingPercent?: number | null;
+  enoughData: boolean;
+  message?: string | null;
+}
+
+export interface AdminMonthPoint {
+  year: number;
+  month: number;
+  label: string;
+  bookings: number;
+  gmv: number;
+  revenue: number;
+}
+
+export interface AdminCustomer {
+  id: number;
+  name: string;
+  email: string;
+  phone: string;
+  requirementCount: number;
+  quoteCount: number;
+  bookingCount: number;
+  totalBookingValue: number;
+}
+
+export interface AdminCustomerDetail {
+  customer: AdminCustomer;
+  requirements: EventRequirement[];
+  quotes: Quote[];
+  bookings: Booking[];
+}
+
+export interface AdminWalletOverview {
+  heldBalance: number;
+  availableBalance: number;
+  releasedBalance: number;
+  withdrawals: number;
+  pendingSettlements: number;
+  venues: {
+    venueId: number;
+    venueName: string;
+    city: string;
+    heldBalance: number;
+    availableBalance: number;
+    totalWithdrawn: number;
+  }[];
 }
 
 export interface PartnerDashboard {
@@ -194,6 +432,9 @@ export interface PartnerDashboard {
   venueName: string;
   venueCount: number;
   recentLeads?: Lead[];
+  availableBalance?: number;
+  heldBalance?: number;
+  totalEarned?: number;
 }
 
 export interface QuoteRequestResult {

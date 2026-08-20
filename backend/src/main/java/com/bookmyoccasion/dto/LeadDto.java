@@ -2,6 +2,7 @@ package com.bookmyoccasion.dto;
 
 import com.bookmyoccasion.enums.EventType;
 import com.bookmyoccasion.enums.LeadStatus;
+import com.bookmyoccasion.enums.QuoteStatus;
 import lombok.Builder;
 import lombok.Getter;
 
@@ -18,6 +19,7 @@ public class LeadDto {
     private Long venueId;
     private String venueName;
     private String venueCity;
+    private Long customerId;
     private String customerName;
     private EventType eventType;
     private String city;
@@ -31,4 +33,6 @@ public class LeadDto {
     private LocalDateTime createdAt;
     private boolean quoted;
     private boolean preferred;
+    private Long quoteId;
+    private QuoteStatus quoteStatus;
 }

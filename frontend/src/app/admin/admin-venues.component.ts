@@ -1,5 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { VenueSummary } from '../core/models/models';
 import { MarketplaceService } from '../core/services/marketplace.service';
 import { InrPipe } from '../shared/pipes/inr.pipe';
@@ -7,12 +8,24 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
 @Component({
   selector: 'app-admin-venues',
   standalone: true,
-  imports: [FormsModule, InrPipe],
+  imports: [FormsModule, InrPipe, RouterLink],
   template: `
-    <section class="section">
+    <section class="admin-page">
       <div class="section__head">
         <h1>Venues</h1>
         <button class="btn btn-primary" type="button" (click)="startCreate()">Add venue</button>
+      </div>
+      <div class="toolbar">
+        <input class="inline" [(ngModel)]="query" name="q" placeholder="Search venue, city or owner" />
+        <select class="select-sm" [(ngModel)]="city">
+          <option value="">All cities</option>
+          @for (item of cities; track item) { <option [value]="item">{{ item }}</option> }
+        </select>
+        <select class="select-sm" [(ngModel)]="verified">
+          <option value="all">All</option>
+          <option value="true">Verified</option>
+          <option value="false">Unverified</option>
+        </select>
       </div>
       @if (error) { <p class="error">{{ error }}</p> }
       @if (editing) {
@@ -43,18 +56,37 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
           </div>
         </form>
       }
-      @for (venue of venues; track venue.id) {
-        <article class="card row-card">
-          <div>
-            <strong>{{ venue.name }}</strong>
-            <p class="muted">{{ venue.city }} · {{ venue.minCapacity }}–{{ venue.maxCapacity }} · {{ venue.minPrice | inr }}</p>
-          </div>
-          <div class="toolbar">
-            <button class="btn btn-ghost" type="button" (click)="edit(venue)">Edit</button>
-            <button class="btn btn-ghost" type="button" (click)="remove(venue.id)">Delete</button>
-          </div>
-        </article>
-      }
+      <div class="admin-table-wrap">
+        <table class="admin-table">
+          <thead>
+            <tr>
+              <th>Venue</th><th>City</th><th>Owner</th><th>Capacity</th><th>Price</th>
+              <th>Rating</th><th>Reviews</th><th>Verified</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (venue of filtered; track venue.id) {
+              <tr>
+                <td><a [routerLink]="['/venues', venue.id]">{{ venue.name }}</a></td>
+                <td>{{ venue.city }}</td>
+                <td>{{ venue.ownerName || '—' }}</td>
+                <td>{{ venue.minCapacity }}–{{ venue.maxCapacity }}</td>
+                <td>{{ venue.minPrice | inr }} – {{ venue.maxPrice | inr }}</td>
+                <td>{{ venue.rating }}</td>
+                <td>{{ venue.reviewCount }}</td>
+                <td>{{ venue.verified ? 'Verified' : 'Not verified' }}</td>
+                <td class="toolbar">
+                  <button class="btn btn-ghost" type="button" (click)="edit(venue)">Edit</button>
+                  <button class="btn btn-ghost" type="button" (click)="toggleVerified(venue)">
+                    {{ venue.verified ? 'Unverify' : 'Verify' }}
+                  </button>
+                  <button class="btn btn-ghost" type="button" (click)="remove(venue.id)">Delete</button>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
     </section>
   `
 })
@@ -64,11 +96,32 @@ export class AdminVenuesComponent implements OnInit {
   editId: number | null = null;
   error = '';
   imageUrl = '';
+  query = '';
+  city = '';
+  verified = 'all';
   form: any = this.blank();
 
-  constructor(private marketplace: MarketplaceService) {}
+  constructor(private marketplace: MarketplaceService, private route: ActivatedRoute) {}
+
+  get cities(): string[] {
+    return [...new Set(this.venues.map(item => item.city))].sort();
+  }
+
+  get filtered(): VenueSummary[] {
+    const q = this.query.trim().toLowerCase();
+    return this.venues.filter(venue => {
+      const matchesQuery = !q || [venue.name, venue.city, venue.ownerName].some(v => (v || '').toLowerCase().includes(q));
+      const matchesCity = !this.city || venue.city === this.city;
+      const matchesVerified = this.verified === 'all' || String(venue.verified) === this.verified;
+      return matchesQuery && matchesCity && matchesVerified;
+    });
+  }
 
   ngOnInit(): void {
+    this.route.queryParamMap.subscribe(params => {
+      const verified = params.get('verified');
+      this.verified = verified === 'true' || verified === 'false' ? verified : 'all';
+    });
     this.load();
   }
 
@@ -124,17 +177,12 @@ export class AdminVenuesComponent implements OnInit {
 
   save(): void {
     this.error = '';
-    if (this.imageUrl) {
-      this.form.imageUrls = [this.imageUrl];
-    }
+    if (this.imageUrl) this.form.imageUrls = [this.imageUrl];
     const req = this.editId
       ? this.marketplace.updateVenue(this.editId, this.form)
       : this.marketplace.createVenue(this.form);
     req.subscribe({
-      next: () => {
-        this.editing = false;
-        this.load();
-      },
+      next: () => { this.editing = false; this.load(); },
       error: err => this.error = err.message
     });
   }
@@ -142,6 +190,14 @@ export class AdminVenuesComponent implements OnInit {
   remove(id: number): void {
     if (!confirm('Delete this venue?')) return;
     this.marketplace.deleteVenue(id).subscribe({
+      next: () => this.load(),
+      error: err => this.error = err.message
+    });
+  }
+
+  toggleVerified(venue: VenueSummary): void {
+    this.error = '';
+    this.marketplace.setVenueVerified(venue.id, !venue.verified).subscribe({
       next: () => this.load(),
       error: err => this.error = err.message
     });

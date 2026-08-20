@@ -8,7 +8,7 @@ import { ROLE_LABELS } from '../../core/models/models';
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <header class="nav" [class.nav--public]="!auth.isAuthenticated()">
+    <header class="nav" [class.nav--public]="!auth.isAuthenticated()" [class.nav--admin]="role === 'ADMIN'">
       <a [routerLink]="brandLink" class="brand">Manch</a>
       @if (auth.isAuthenticated()) {
         <nav class="nav__links">
@@ -17,7 +17,7 @@ import { ROLE_LABELS } from '../../core/models/models';
             <a routerLink="/find-venue" routerLinkActive="active">Find My Venue</a>
             <a routerLink="/customer/enquiries" routerLinkActive="active">My Enquiries</a>
             <a routerLink="/customer/quotes" routerLinkActive="active">Quotes</a>
-            <a routerLink="/bookings" routerLinkActive="active">Bookings</a>
+            <a routerLink="/customer/bookings" routerLinkActive="active">Bookings</a>
             <a routerLink="/compare" routerLinkActive="active">Compare</a>
           }
           @if (role === 'VENUE_PARTNER') {
@@ -25,15 +25,11 @@ import { ROLE_LABELS } from '../../core/models/models';
             <a routerLink="/partner/leads" routerLinkActive="active">Leads</a>
             <a routerLink="/partner/quotes" routerLinkActive="active">Quotes</a>
             <a routerLink="/partner/bookings" routerLinkActive="active">Bookings</a>
+            <a routerLink="/partner/wallet" routerLinkActive="active">Wallet</a>
             <a routerLink="/partner/venue" routerLinkActive="active">Venue</a>
           }
           @if (role === 'ADMIN') {
-            <a routerLink="/admin" routerLinkActive="active">Dashboard</a>
-            <a routerLink="/admin/venues" routerLinkActive="active">Venues</a>
-            <a routerLink="/admin/customers" routerLinkActive="active">Customers</a>
-            <a routerLink="/admin/leads" routerLinkActive="active">Leads</a>
-            <a routerLink="/admin/quotes" routerLinkActive="active">Quotes</a>
-            <a routerLink="/admin/bookings" routerLinkActive="active">Bookings</a>
+            <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Control center</a>
           }
         </nav>
         <div class="nav__user">

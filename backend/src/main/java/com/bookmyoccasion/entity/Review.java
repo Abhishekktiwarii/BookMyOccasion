@@ -41,6 +41,10 @@ public class Review {
     @JoinColumn(name = "venue_id", nullable = false)
     private Venue venue;
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "booking_id", unique = true)
+    private Booking booking;
+
     @NotNull
     @Min(1)
     @Max(5)
@@ -53,6 +57,9 @@ public class Review {
 
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
+
+    @Column(nullable = false)
+    private boolean hidden = false;
 
     @PrePersist
     void onCreate() {

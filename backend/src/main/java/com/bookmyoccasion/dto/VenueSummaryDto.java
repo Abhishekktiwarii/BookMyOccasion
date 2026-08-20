@@ -23,6 +23,7 @@ public class VenueSummaryDto {
     private Integer reviewCount;
     private VenueType venueType;
     private boolean verified;
+    private String ownerName;
     private String primaryImageUrl;
     private List<String> facilities;
     private Integer matchPercent;
