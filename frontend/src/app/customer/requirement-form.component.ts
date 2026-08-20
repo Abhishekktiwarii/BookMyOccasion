@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
+import { ActivatedRoute, Router } from '@angular/router';
 import { CreateRequirement, EVENT_TYPES, FACILITY_OPTIONS } from '../core/models/models';
 import { RequirementService } from '../core/services/requirement.service';
 import { VenueService } from '../core/services/venue.service';
@@ -96,12 +96,27 @@ export class RequirementFormComponent implements OnInit {
   constructor(
     private requirements: RequirementService,
     private venues: VenueService,
-    private router: Router
+    private router: Router,
+    private route: ActivatedRoute
   ) {}
 
   ngOnInit(): void {
     this.venues.cities().subscribe(res => this.cities = res.data || []);
     this.requirements.aiStatus().subscribe(res => this.aiAvailable = !!res.data?.available);
+    const q = this.route.snapshot.queryParamMap;
+    const eventType = q.get('eventType');
+    if (eventType && this.eventTypes.includes(eventType as typeof this.form.eventType)) {
+      this.form.eventType = eventType as typeof this.form.eventType;
+    }
+    if (q.get('city')) this.form.city = q.get('city')!;
+    if (q.get('eventDate')) this.form.eventDate = q.get('eventDate')!;
+    const guests = Number(q.get('guestCount'));
+    if (guests > 0) this.form.guestCount = guests;
+    const budget = Number(q.get('maxBudget'));
+    if (budget > 0) {
+      this.form.maxBudget = budget;
+      this.form.minBudget = Math.round(budget * 0.5);
+    }
   }
 
   toggle(facility: string): void {

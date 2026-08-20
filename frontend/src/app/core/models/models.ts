@@ -162,5 +162,28 @@ export interface PartnerDashboard {
   venueCount: number;
 }
 
+export interface AuthResponse {
+  token: string;
+  tokenType: string;
+  expiresAt: string;
+  expiresIn: number;
+  user: User;
+}
+
+export type VenueTypeName = 'BANQUET_HALL' | 'LAWN' | 'RESORT' | 'HOTEL' | 'FARMHOUSE' | 'PALACE' | 'GARDEN' | 'CONVENTION_CENTRE';
+
 export const FACILITY_OPTIONS = ['Parking', 'Catering', 'AC', 'Decoration', 'Rooms', 'DJ', 'Outdoor Space'];
 export const EVENT_TYPES: EventType[] = ['WEDDING', 'ENGAGEMENT', 'BIRTHDAY', 'CORPORATE', 'CONFERENCE', 'ANNIVERSARY', 'PARTY', 'OTHER'];
+export const VENUE_TYPES: VenueTypeName[] = ['BANQUET_HALL', 'LAWN', 'RESORT', 'HOTEL', 'FARMHOUSE', 'PALACE', 'GARDEN', 'CONVENTION_CENTRE'];
+
+export const ROLE_LABELS: Record<Role, string> = {
+  CUSTOMER: 'Customer',
+  VENUE_PARTNER: 'Venue Partner',
+  ADMIN: 'Admin'
+};
+
+export const ROLE_HOME: Record<Role, string> = {
+  CUSTOMER: '/home',
+  VENUE_PARTNER: '/partner',
+  ADMIN: '/admin'
+};

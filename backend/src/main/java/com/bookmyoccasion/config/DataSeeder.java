@@ -25,7 +25,9 @@ import com.bookmyoccasion.repository.UserRepository;
 import com.bookmyoccasion.repository.VenueRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -62,6 +64,10 @@ public class DataSeeder implements CommandLineRunner {
     private final LeadRepository leadRepository;
     private final QuoteRepository quoteRepository;
     private final BookingRepository bookingRepository;
+    private final PasswordEncoder passwordEncoder;
+
+    @Value("${app.demo.password:Manch@2026}")
+    private String demoPassword;
 
     public DataSeeder(
             UserRepository userRepository,
@@ -70,7 +76,8 @@ public class DataSeeder implements CommandLineRunner {
             EventRequirementRepository requirementRepository,
             LeadRepository leadRepository,
             QuoteRepository quoteRepository,
-            BookingRepository bookingRepository
+            BookingRepository bookingRepository,
+            PasswordEncoder passwordEncoder
     ) {
         this.userRepository = userRepository;
         this.venueRepository = venueRepository;
@@ -79,12 +86,14 @@ public class DataSeeder implements CommandLineRunner {
         this.leadRepository = leadRepository;
         this.quoteRepository = quoteRepository;
         this.bookingRepository = bookingRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
     @Transactional
     public void run(String... args) {
         if (userRepository.count() > 0) {
+            backfillPasswords();
             log.info("Seed data already present — skipping");
             return;
         }
@@ -282,7 +291,19 @@ public class DataSeeder implements CommandLineRunner {
         historicBooking(c3, "Imperial Lawns Delhi", EventType.WEDDING, 700, 1450000);
         historicBooking(c4, "Charminar Courtyard", EventType.WEDDING, 280, 540000);
 
-        log.info("Seeded BookMyOccasion demo data. Demo users: customer@, partner@, admin@bookmyoccasion.com");
+        log.info("Seeded Manch demo data. Login with customer@ / partner@ / admin@bookmyoccasion.com");
+    }
+
+    private void backfillPasswords() {
+        String hash = passwordEncoder.encode(demoPassword);
+        List<User> missing = userRepository.findByPasswordHashIsNull();
+        for (User user : missing) {
+            user.setPasswordHash(hash);
+        }
+        if (!missing.isEmpty()) {
+            userRepository.saveAll(missing);
+            log.info("Backfilled password hashes for {} existing users", missing.size());
+        }
     }
 
     private User user(String name, String email, String phone, Role role) {
@@ -291,6 +312,7 @@ public class DataSeeder implements CommandLineRunner {
         user.setEmail(email);
         user.setPhone(phone);
         user.setRole(role);
+        user.setPasswordHash(passwordEncoder.encode(demoPassword));
         return userRepository.save(user);
     }
 

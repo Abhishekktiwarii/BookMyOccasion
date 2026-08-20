@@ -1,5 +1,6 @@
-import { Component } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component, signal } from '@angular/core';
+import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
+import { filter } from 'rxjs';
 import { NavbarComponent } from './shared/components/navbar.component';
 import { FooterComponent } from './shared/components/footer.component';
 
@@ -8,11 +9,39 @@ import { FooterComponent } from './shared/components/footer.component';
   standalone: true,
   imports: [RouterOutlet, NavbarComponent, FooterComponent],
   template: `
-    <app-navbar />
-    <main class="shell">
+    @if (!isAuthRoute() && !isLanding()) {
+      <app-navbar />
+    }
+    <main [class.shell]="showShell()" [class.full-bleed]="!showShell()">
       <router-outlet />
     </main>
-    <app-footer />
+    @if (showFooter()) {
+      <app-footer />
+    }
   `
 })
-export class AppComponent {}
+export class AppComponent {
+  readonly isAuthRoute = signal(false);
+  readonly isLanding = signal(false);
+
+  constructor(router: Router) {
+    this.sync(router.url);
+    router.events.pipe(filter((event): event is NavigationEnd => event instanceof NavigationEnd))
+      .subscribe(event => this.sync(event.urlAfterRedirects));
+  }
+
+  showShell(): boolean {
+    return !this.isAuthRoute() && !this.isLanding();
+  }
+
+  showFooter(): boolean {
+    return !this.isAuthRoute() && !this.isLanding();
+  }
+
+  private sync(url: string): void {
+    const path = url.split('?')[0];
+    this.isAuthRoute.set(/^\/(login|signup|forgot-password)$/.test(path));
+    this.isLanding.set(path === '/' || path === '');
+    document.documentElement.classList.toggle('auth-lock', this.isAuthRoute());
+  }
+}

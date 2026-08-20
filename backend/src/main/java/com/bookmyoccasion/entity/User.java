@@ -28,6 +28,9 @@ public class User {
     @Column(length = 20)
     private String phone;
 
+    @Column(length = 120)
+    private String passwordHash;
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     private Role role;
