@@ -148,6 +148,12 @@ img { max-width: 100%; display: block; object-fit: cover; }
 .venue-card__media img { height: 210px; width: 100%; }
 .venue-card__body { padding: 16px 18px 20px; }
 .venue-card__actions { display: flex; gap: 8px; margin-top: 12px; }
+.venue-card__summary { margin-top: 8px; min-height: 2.6em; }
+
+.explore-more { display: flex; justify-content: center; margin: 40px 0 8px; }
+.explore-more .btn { min-width: 260px; }
+.recs-more-head { margin: 48px 0 20px; }
+.recs-more-head h2 { margin: 4px 0 0; font-size: 1.45rem; }
 
 .badge {
   position: absolute; top: 12px; left: 12px;
@@ -192,6 +198,35 @@ input, select, textarea, .select {
 .metric strong { display: block; font-size: 1.7rem; font-family: Fraunces, serif; }
 .metric-wide { grid-column: span 2; }
 .plain { padding-left: 16px; }
+.lead-card--new { border-color: var(--gold); box-shadow: 0 8px 24px rgba(196, 149, 58, 0.12); }
+.badge-inline {
+  display: inline-block;
+  background: var(--gold);
+  color: #1a1408;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 4px 10px;
+  border-radius: 999px;
+  margin-bottom: 8px;
+}
+.enquiry-card { display: block; color: inherit; text-decoration: none; }
+.enquiry-card:hover { border-color: var(--gold); }
+.enquiry-status { font-weight: 700; color: var(--navy); margin-top: 8px; }
+.success-panel { text-align: center; padding: 40px 28px; }
+.success-panel h1 { margin-bottom: 8px; }
+.success-meta {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 20px;
+  text-align: left;
+  margin: 28px 0;
+}
+.success-meta dt { color: var(--muted); font-size: 0.85rem; }
+.success-meta dd { margin: 0; font-weight: 700; }
+.success-actions { justify-content: center; }
+.quote-cta .btn-lg { width: 100%; }
+.quote-cta__hint { margin-top: 10px; }
 .footer {
   display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap;
   padding: 28px; border-top: 1px solid var(--line); color: var(--muted);

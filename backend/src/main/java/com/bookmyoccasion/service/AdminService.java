@@ -66,7 +66,7 @@ public class AdminService {
                 .totalVenues(venueRepository.count())
                 .totalCustomers(userRepository.countByRole(Role.CUSTOMER))
                 .totalPartners(userRepository.countByRole(Role.VENUE_PARTNER))
-                .activeLeads(leadRepository.countByStatusIn(List.of(LeadStatus.SENT, LeadStatus.VIEWED, LeadStatus.QUOTED)))
+                .activeLeads(leadRepository.countByStatusIn(List.of(LeadStatus.NEW, LeadStatus.VIEWED, LeadStatus.QUOTE_SENT)))
                 .totalQuotes(quoteRepository.count())
                 .totalBookings(bookingRepository.countByStatus(BookingStatus.CONFIRMED))
                 .totalGmv(bookingRepository.sumConfirmedBookingAmount())
@@ -79,15 +79,28 @@ public class AdminService {
         User partner = authService.requireRole(Role.VENUE_PARTNER, Role.ADMIN);
         Long ownerId = partner.getId();
         var venues = venueRepository.findByOwner_IdOrderByCreatedAtDesc(ownerId);
+        String venueName = venues.stream()
+                .max(java.util.Comparator.comparing(com.bookmyoccasion.entity.Venue::getRating,
+                        java.util.Comparator.nullsLast(java.util.Comparator.naturalOrder())))
+                .map(com.bookmyoccasion.entity.Venue::getName)
+                .orElse("No venue yet");
+        if (venues.size() > 1) {
+            venueName = venueName + " + " + (venues.size() - 1) + " more";
+        }
+        long newLeads = leadRepository.countByVenue_Owner_IdAndStatus(ownerId, LeadStatus.NEW);
+        long viewed = leadRepository.countByVenue_Owner_IdAndStatus(ownerId, LeadStatus.VIEWED);
+        List<LeadDto> recent = leadService.partnerLeads().stream().limit(5).toList();
         return PartnerDashboardDto.builder()
                 .totalLeads(leadRepository.countByVenue_Owner_Id(ownerId))
-                .pendingLeads(leadRepository.countByVenue_Owner_IdAndStatus(ownerId, LeadStatus.SENT)
-                        + leadRepository.countByVenue_Owner_IdAndStatus(ownerId, LeadStatus.VIEWED))
+                .pendingLeads(newLeads + viewed)
+                .newLeads(newLeads)
+                .activeLeads(newLeads + viewed)
                 .quotesSent(quoteRepository.countByVenue_Owner_Id(ownerId))
                 .bookings(bookingRepository.countByVenue_Owner_IdAndStatus(ownerId, BookingStatus.CONFIRMED))
                 .estimatedRevenue(bookingRepository.sumConfirmedAmountByOwner(ownerId))
-                .venueName(venues.isEmpty() ? "No venue yet" : venues.get(0).getName())
+                .venueName(venueName)
                 .venueCount(venues.size())
+                .recentLeads(recent)
                 .build();
     }
 

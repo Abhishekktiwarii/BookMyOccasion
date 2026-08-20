@@ -15,13 +15,13 @@ import { ROLE_LABELS } from '../../core/models/models';
           @if (role === 'CUSTOMER') {
             <a routerLink="/home" routerLinkActive="active">Home</a>
             <a routerLink="/find-venue" routerLinkActive="active">Find My Venue</a>
-            <a routerLink="/enquiries" routerLinkActive="active">My Enquiries</a>
-            <a routerLink="/quotes" routerLinkActive="active">Quotes</a>
+            <a routerLink="/customer/enquiries" routerLinkActive="active">My Enquiries</a>
+            <a routerLink="/customer/quotes" routerLinkActive="active">Quotes</a>
             <a routerLink="/bookings" routerLinkActive="active">Bookings</a>
             <a routerLink="/compare" routerLinkActive="active">Compare</a>
           }
           @if (role === 'VENUE_PARTNER') {
-            <a routerLink="/partner" routerLinkActive="active">Dashboard</a>
+            <a routerLink="/partner/dashboard" routerLinkActive="active">Dashboard</a>
             <a routerLink="/partner/leads" routerLinkActive="active">Leads</a>
             <a routerLink="/partner/quotes" routerLinkActive="active">Quotes</a>
             <a routerLink="/partner/bookings" routerLinkActive="active">Bookings</a>

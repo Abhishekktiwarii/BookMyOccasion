@@ -15,6 +15,8 @@ public interface VenueRepository extends JpaRepository<Venue, Long> {
 
     List<Venue> findByCityIgnoreCaseOrderByRatingDesc(String city);
 
+    Optional<Venue> findByNameIgnoreCase(String name);
+
     List<Venue> findByOwner_IdOrderByCreatedAtDesc(Long ownerId);
 
     List<Venue> findTop8ByVerifiedTrueOrderByRatingDesc();

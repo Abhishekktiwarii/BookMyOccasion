@@ -9,7 +9,9 @@ import { RecommendationsComponent } from './customer/recommendations.component';
 import { VenueDetailComponent } from './customer/venue-detail.component';
 import { CompareComponent } from './customer/compare.component';
 import { EnquiriesComponent } from './customer/enquiries.component';
+import { EnquiryDetailComponent } from './customer/enquiry-detail.component';
 import { QuotesComponent } from './customer/quotes.component';
+import { RequestSentComponent } from './customer/request-sent.component';
 import { BookingConfirmationComponent } from './customer/booking-confirmation.component';
 import { BookingsComponent } from './customer/bookings.component';
 import { VenueBrowseComponent } from './customer/venue-browse.component';
@@ -35,11 +37,16 @@ export const routes: Routes = [
   { path: 'venues', component: VenueBrowseComponent },
   { path: 'venues/:id', component: VenueDetailComponent },
   { path: 'compare', component: CompareComponent },
-  { path: 'enquiries', component: EnquiriesComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
-  { path: 'quotes', component: QuotesComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
+  { path: 'enquiries', redirectTo: 'customer/enquiries', pathMatch: 'full' },
+  { path: 'customer/enquiries', component: EnquiriesComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
+  { path: 'customer/enquiries/:id', component: EnquiryDetailComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
+  { path: 'customer/request-sent/:id', component: RequestSentComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
+  { path: 'quotes', redirectTo: 'customer/quotes', pathMatch: 'full' },
+  { path: 'customer/quotes', component: QuotesComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
   { path: 'booking/:id', component: BookingConfirmationComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
   { path: 'bookings', component: BookingsComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
-  { path: 'partner', component: PartnerDashboardComponent, canActivate: [roleGuard(['VENUE_PARTNER', 'ADMIN'])] },
+  { path: 'partner', redirectTo: 'partner/dashboard', pathMatch: 'full' },
+  { path: 'partner/dashboard', component: PartnerDashboardComponent, canActivate: [roleGuard(['VENUE_PARTNER', 'ADMIN'])] },
   { path: 'venue/home', redirectTo: 'partner', pathMatch: 'full' },
   { path: 'partner/leads', component: PartnerLeadsComponent, canActivate: [roleGuard(['VENUE_PARTNER', 'ADMIN'])] },
   { path: 'partner/leads/:id', component: PartnerLeadDetailComponent, canActivate: [roleGuard(['VENUE_PARTNER', 'ADMIN'])] },

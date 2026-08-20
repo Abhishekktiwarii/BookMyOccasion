@@ -1,56 +1,78 @@
 import { Component, OnInit } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { Lead } from '../core/models/models';
+import { EventRequirement, Lead, Quote } from '../core/models/models';
+import { AuthService } from '../core/services/auth.service';
 import { MarketplaceService } from '../core/services/marketplace.service';
 import { RequirementService } from '../core/services/requirement.service';
-import { EventRequirement } from '../core/models/models';
-import { InrPipe } from '../shared/pipes/inr.pipe';
 
 @Component({
   selector: 'app-enquiries',
   standalone: true,
-  imports: [RouterLink, InrPipe],
+  imports: [RouterLink],
   template: `
     <section class="section">
-      <h1>My enquiries</h1>
+      <p class="eyebrow">Customer</p>
+      <h1>My Enquiries</h1>
+      <p class="lead">Track the event briefs you’ve shared with venue partners.</p>
       <div class="grid-2">
-        <div>
-          <h3>Event requirements</h3>
-          @for (item of requirements; track item.id) {
-            <article class="card row-card">
-              <div>
-                <strong>{{ item.eventType }} · {{ item.city }}</strong>
-                <p class="muted">{{ item.eventDate }} · {{ item.guestCount }} guests · {{ item.minBudget | inr }}–{{ item.maxBudget | inr }}</p>
-                <p class="muted">Status: {{ item.status }}</p>
-              </div>
-              <a class="btn btn-ghost" [routerLink]="['/recommendations', item.id]">Matches</a>
-            </article>
-          }
-        </div>
-        <div>
-          <h3>Leads sent</h3>
-          @for (lead of leads; track lead.id) {
-            <article class="card row-card">
-              <div>
-                <strong>{{ lead.venueName }}</strong>
-                <p class="muted">{{ lead.eventType }} · {{ lead.status }}</p>
-              </div>
-              <a class="btn btn-ghost" [routerLink]="['/venues', lead.venueId]">Venue</a>
-            </article>
-          }
-        </div>
+        @for (item of requirements; track item.id) {
+          <a class="card enquiry-card" [routerLink]="['/customer/enquiries', item.id]">
+            <p class="eyebrow">{{ item.eventType }}</p>
+            <h3>{{ item.city }}</h3>
+            <p>{{ formatDate(item.eventDate) }}</p>
+            <p>{{ item.guestCount }} Guests</p>
+            <p class="price">{{ compact(item.minBudget) }}–{{ compact(item.maxBudget) }}</p>
+            <p class="enquiry-status">{{ statusFor(item.id) }}</p>
+          </a>
+        }
       </div>
+      @if (!requirements.length) {
+        <p class="muted">No enquiries yet. Start with Find My Venue.</p>
+        <a class="btn btn-primary" routerLink="/find-venue">Find My Venue</a>
+      }
     </section>
   `
 })
 export class EnquiriesComponent implements OnInit {
   requirements: EventRequirement[] = [];
   leads: Lead[] = [];
+  quotes: Quote[] = [];
 
-  constructor(private marketplace: MarketplaceService, private requirementService: RequirementService) {}
+  constructor(
+    private marketplace: MarketplaceService,
+    private requirementService: RequirementService,
+    private auth: AuthService
+  ) {}
 
   ngOnInit(): void {
     this.requirementService.mine().subscribe(res => this.requirements = res.data || []);
-    this.marketplace.customerLeads().subscribe(res => this.leads = res.data || []);
+    const user = this.auth.user();
+    if (!user) return;
+    this.marketplace.customerLeads(user.id).subscribe(res => this.leads = res.data || []);
+    this.marketplace.quotesForCustomer(user.id).subscribe(res => this.quotes = res.data || []);
+  }
+
+  statusFor(requirementId: number): string {
+    const quoteCount = this.quotes.filter(item => item.requirementId === requirementId).length;
+    if (quoteCount > 0) {
+      return quoteCount === 1 ? '1 Quote Received' : `${quoteCount} Quotes Received`;
+    }
+    if (this.leads.some(item => item.requirementId === requirementId)) {
+      return 'Quotes Pending';
+    }
+    return 'Brief saved';
+  }
+
+  formatDate(value: string): string {
+    return new Date(value).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' });
+  }
+
+  compact(value: number): string {
+    if (value >= 100000) {
+      const lakhs = value / 100000;
+      const text = Number.isInteger(lakhs) ? String(lakhs) : lakhs.toFixed(1).replace(/\.0$/, '');
+      return `₹${text}L`;
+    }
+    return new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 }).format(value);
   }
 }

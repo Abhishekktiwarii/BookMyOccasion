@@ -1,7 +1,7 @@
 import { Injectable } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { ApiResponse, CreateRequirement, EventRequirement, VenueSummary } from '../models/models';
+import { ApiResponse, CreateRequirement, EventRequirement, RecommendationPage } from '../models/models';
 
 @Injectable({ providedIn: 'root' })
 export class RequirementService {
@@ -19,8 +19,10 @@ export class RequirementService {
     return this.http.get<ApiResponse<EventRequirement[]>>('/api/event-requirements');
   }
 
-  recommendations(requirementId: number): Observable<ApiResponse<VenueSummary[]>> {
-    return this.http.get<ApiResponse<VenueSummary[]>>(`/api/venues/recommendations?requirementId=${requirementId}`);
+  recommendations(requirementId: number, page = 0, size = 6): Observable<ApiResponse<RecommendationPage>> {
+    return this.http.get<ApiResponse<RecommendationPage>>(
+      `/api/event-requirements/${requirementId}/recommendations?page=${page}&size=${size}`
+    );
   }
 
   parse(text: string): Observable<ApiResponse<CreateRequirement>> {

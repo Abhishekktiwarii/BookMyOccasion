@@ -23,6 +23,6 @@ public class RecommendationController {
 
     @GetMapping("/recommendations")
     public ResponseEntity<ApiResponse<List<VenueSummaryDto>>> recommendations(@RequestParam Long requirementId) {
-        return ResponseEntity.ok(ApiResponse.ok(requirementService.recommendations(requirementId)));
+        return ResponseEntity.ok(ApiResponse.ok(requirementService.recommendationSummaries(requirementId)));
     }
 }

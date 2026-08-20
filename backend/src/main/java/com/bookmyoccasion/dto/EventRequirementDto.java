@@ -6,8 +6,8 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -25,5 +25,5 @@ public class EventRequirementDto {
     private String requirements;
     private List<String> facilities;
     private RequirementStatus status;
-    private Instant createdAt;
+    private LocalDateTime createdAt;
 }

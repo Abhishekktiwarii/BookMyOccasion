@@ -26,7 +26,7 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     @Query("select coalesce(sum(b.bookingAmount), 0) from Booking b where b.status = com.bookmyoccasion.enums.BookingStatus.CONFIRMED")
     BigDecimal sumConfirmedBookingAmount();
 
-    @Query("select coalesce(sum(b.platformCommission), 0) from Booking b where b.status = com.bookmyoccasion.enums.BookingStatus.CONFIRMED")
+    @Query("select coalesce(sum(b.manchCommission), 0) from Booking b where b.status = com.bookmyoccasion.enums.BookingStatus.CONFIRMED")
     BigDecimal sumConfirmedCommission();
 
     @Query("select coalesce(sum(b.bookingAmount), 0) from Booking b where b.venue.owner.id = :ownerId and b.status = com.bookmyoccasion.enums.BookingStatus.CONFIRMED")

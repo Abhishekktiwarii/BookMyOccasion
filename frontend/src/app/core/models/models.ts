@@ -33,6 +33,35 @@ export interface VenueSummary {
   primaryImageUrl: string;
   facilities: string[];
   matchPercent?: number | null;
+  matchScore?: number | null;
+  matchingSummary?: string | null;
+}
+
+export interface VenueRecommendation {
+  venueId: number;
+  venueName: string;
+  city: string;
+  area: string;
+  venueType: string;
+  minCapacity: number;
+  maxCapacity: number;
+  minPrice: number;
+  maxPrice: number;
+  rating: number;
+  reviewCount: number;
+  primaryImage: string;
+  facilities: string[];
+  matchScore: number;
+  matchingSummary: string;
+}
+
+export interface RecommendationPage {
+  content: VenueRecommendation[];
+  page: number;
+  size: number;
+  totalElements: number;
+  totalPages: number;
+  hasNext: boolean;
 }
 
 export interface Review {
@@ -100,6 +129,7 @@ export interface Lead {
   status: string;
   createdAt: string;
   quoted: boolean;
+  preferred?: boolean;
 }
 
 export interface Quote {
@@ -112,6 +142,7 @@ export interface Quote {
   customerId: number;
   customerName: string;
   requirementId: number;
+  eventType?: EventType;
   totalAmount: number;
   cateringIncluded: boolean;
   decorationIncluded: boolean;
@@ -155,11 +186,29 @@ export interface AdminDashboard {
 export interface PartnerDashboard {
   totalLeads: number;
   pendingLeads: number;
+  newLeads?: number;
+  activeLeads?: number;
   quotesSent: number;
   bookings: number;
   estimatedRevenue: number;
   venueName: string;
   venueCount: number;
+  recentLeads?: Lead[];
+}
+
+export interface QuoteRequestResult {
+  requirementId: number;
+  eventType: EventType;
+  city: string;
+  eventDate: string;
+  guestCount: number;
+  minBudget: number;
+  maxBudget: number;
+  preferredVenueId?: number;
+  leadCount: number;
+  confirmationTitle: string;
+  confirmationMessage: string;
+  leads: Lead[];
 }
 
 export interface AuthResponse {

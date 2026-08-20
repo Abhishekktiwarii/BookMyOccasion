@@ -31,7 +31,8 @@ public interface LeadRepository extends JpaRepository<Lead, Long> {
             select l from Lead l
             join fetch l.requirement r
             join fetch r.customer
-            join fetch l.venue
+            join fetch l.venue v
+            left join fetch v.owner
             where l.id = :id
             """)
     Optional<Lead> findDetailedById(@Param("id") Long id);

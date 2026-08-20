@@ -6,8 +6,8 @@ import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.List;
 
 @Getter
@@ -28,6 +28,7 @@ public class LeadDto {
     private String requirements;
     private List<String> facilities;
     private LeadStatus status;
-    private Instant createdAt;
+    private LocalDateTime createdAt;
     private boolean quoted;
+    private boolean preferred;
 }

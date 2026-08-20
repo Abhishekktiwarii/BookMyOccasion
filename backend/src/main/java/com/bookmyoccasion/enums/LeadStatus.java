@@ -1,9 +1,9 @@
 package com.bookmyoccasion.enums;
 
 public enum LeadStatus {
-    SENT,
+    NEW,
     VIEWED,
-    QUOTED,
-    DECLINED,
+    QUOTE_SENT,
+    REJECTED,
     EXPIRED
 }

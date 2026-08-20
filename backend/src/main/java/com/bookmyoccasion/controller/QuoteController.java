@@ -51,4 +51,9 @@ public class QuoteController {
     public ResponseEntity<ApiResponse<List<QuoteDto>>> forRequirement(@PathVariable Long requirementId) {
         return ResponseEntity.ok(ApiResponse.ok(quoteService.forRequirement(requirementId)));
     }
+
+    @GetMapping("/{id:\\d+}")
+    public ResponseEntity<ApiResponse<QuoteDto>> get(@PathVariable Long id) {
+        return ResponseEntity.ok(ApiResponse.ok(quoteService.get(id)));
+    }
 }

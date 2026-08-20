@@ -1,6 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { VenueDetail } from '../core/models/models';
+import { AuthService } from '../core/services/auth.service';
 import { VenueService } from '../core/services/venue.service';
 import { RequirementService } from '../core/services/requirement.service';
 import { MarketplaceService } from '../core/services/marketplace.service';
@@ -41,15 +42,17 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
             }
             @if (!venue.reviews.length) { <p class="muted">No reviews yet.</p> }
           </div>
-          <aside class="card sticky">
+          <aside class="card sticky quote-cta">
             <p class="muted">Capacity</p>
             <p><strong>{{ venue.minCapacity }}–{{ venue.maxCapacity }} guests</strong></p>
             <p class="muted">Price range</p>
             <p class="price">{{ venue.minPrice | inr }} – {{ venue.maxPrice | inr }}</p>
             <p class="muted">{{ venue.address }}</p>
-            @if (notice) { <div class="notice">{{ notice }}</div> }
             @if (error) { <p class="error">{{ error }}</p> }
-            <button class="btn btn-primary btn-block" type="button" (click)="requestQuote()">Request Quote</button>
+            <button class="btn btn-primary btn-block btn-lg" type="button" (click)="requestQuote()" [disabled]="sending">
+              {{ sending ? 'Sending request…' : 'Request Quote' }}
+            </button>
+            <p class="muted tiny quote-cta__hint">We’ll share your event brief with this venue and up to 5 other strong matches.</p>
             <button class="btn btn-ghost btn-block" type="button" (click)="toggleCompare()">{{ compared ? 'Remove from compare' : 'Compare' }}</button>
             <a class="btn btn-ghost btn-block" routerLink="/compare">Open compare</a>
           </aside>
@@ -61,12 +64,13 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
 export class VenueDetailComponent implements OnInit {
   venue?: VenueDetail;
   compared = false;
-  notice = '';
+  sending = false;
   error = '';
 
   constructor(
     private route: ActivatedRoute,
     private router: Router,
+    private auth: AuthService,
     private venues: VenueService,
     private requirements: RequirementService,
     private marketplace: MarketplaceService,
@@ -88,14 +92,32 @@ export class VenueDetailComponent implements OnInit {
   }
 
   requestQuote(): void {
-    const requirementId = this.requirements.rememberedId();
-    if (!requirementId) {
-      this.router.navigate(['/find-venue']);
+    if (!this.venue) return;
+    const user = this.auth.user();
+    if (!user || user.role !== 'CUSTOMER') {
+      void this.router.navigate(['/login'], { queryParams: { role: 'CUSTOMER', redirect: `/venues/${this.venue.id}` } });
       return;
     }
-    this.marketplace.requestQuotes(requirementId).subscribe({
-      next: res => this.notice = res.data.confirmationMessage,
-      error: err => this.error = err.message
+    const requirementId = this.requirements.rememberedId();
+    if (!requirementId) {
+      void this.router.navigate(['/find-venue']);
+      return;
+    }
+    this.sending = true;
+    this.error = '';
+    this.marketplace.requestLead({
+      customerId: user.id,
+      eventRequirementId: requirementId,
+      preferredVenueId: this.venue.id
+    }).subscribe({
+      next: res => {
+        sessionStorage.setItem('manch.requestSent', JSON.stringify(res.data));
+        void this.router.navigate(['/customer/request-sent', res.data.requirementId]);
+      },
+      error: err => {
+        this.error = err.message || 'Could not send your request.';
+        this.sending = false;
+      }
     });
   }
 }

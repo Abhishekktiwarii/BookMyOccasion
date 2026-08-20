@@ -4,7 +4,7 @@ import com.bookmyoccasion.dto.ApiResponse;
 import com.bookmyoccasion.dto.CreateEventRequirementRequest;
 import com.bookmyoccasion.dto.EventRequirementDto;
 import com.bookmyoccasion.dto.ParseRequirementRequest;
-import com.bookmyoccasion.dto.VenueSummaryDto;
+import com.bookmyoccasion.dto.RecommendationPageResponse;
 import com.bookmyoccasion.service.EventRequirementService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -38,6 +39,19 @@ public class EventRequirementController {
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<EventRequirementDto>> get(@PathVariable Long id) {
         return ResponseEntity.ok(ApiResponse.ok(requirementService.get(id)));
+    }
+
+    @GetMapping("/{id}/recommendations")
+    public ResponseEntity<ApiResponse<RecommendationPageResponse>> recommendations(
+            @PathVariable Long id,
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "6") int size
+    ) {
+        RecommendationPageResponse data = requirementService.recommendations(id, page, size);
+        String message = data.getTotalElements() == 0
+                ? "No matching venues found in this city."
+                : "Top matching venues";
+        return ResponseEntity.ok(ApiResponse.ok(message, data));
     }
 
     @GetMapping

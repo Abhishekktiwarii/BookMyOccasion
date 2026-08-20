@@ -1,12 +1,13 @@
 package com.bookmyoccasion.dto;
 
+import com.bookmyoccasion.enums.EventType;
 import com.bookmyoccasion.enums.QuoteStatus;
 import lombok.Builder;
 import lombok.Getter;
 
 import java.math.BigDecimal;
-import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 @Getter
 @Builder
@@ -20,6 +21,7 @@ public class QuoteDto {
     private Long customerId;
     private String customerName;
     private Long requirementId;
+    private EventType eventType;
     private BigDecimal totalAmount;
     private boolean cateringIncluded;
     private boolean decorationIncluded;
@@ -27,7 +29,7 @@ public class QuoteDto {
     private String notes;
     private LocalDate validUntil;
     private QuoteStatus status;
-    private Instant createdAt;
+    private LocalDateTime createdAt;
     private LocalDate eventDate;
     private Integer guestCount;
 }

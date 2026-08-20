@@ -1,6 +1,7 @@
 package com.bookmyoccasion.service;
 
 import com.bookmyoccasion.dto.LeadDto;
+import com.bookmyoccasion.dto.RequestLeadRequest;
 import com.bookmyoccasion.dto.RequestQuotesRequest;
 import com.bookmyoccasion.dto.RequestQuotesResponse;
 import com.bookmyoccasion.entity.EventRequirement;
@@ -10,9 +11,9 @@ import com.bookmyoccasion.entity.Venue;
 import com.bookmyoccasion.enums.LeadStatus;
 import com.bookmyoccasion.enums.RequirementStatus;
 import com.bookmyoccasion.enums.Role;
+import com.bookmyoccasion.exception.BadRequestException;
 import com.bookmyoccasion.exception.ForbiddenException;
 import com.bookmyoccasion.exception.ResourceNotFoundException;
-import com.bookmyoccasion.mapper.EntityMapper;
 import com.bookmyoccasion.repository.EventRequirementRepository;
 import com.bookmyoccasion.repository.LeadRepository;
 import com.bookmyoccasion.repository.QuoteRepository;
@@ -33,7 +34,6 @@ public class LeadService {
     private final EventRequirementService requirementService;
     private final MatchingService matchingService;
     private final AuthService authService;
-    private final EntityMapper mapper;
 
     public LeadService(
             LeadRepository leadRepository,
@@ -42,8 +42,7 @@ public class LeadService {
             EventRequirementRepository requirementRepository,
             EventRequirementService requirementService,
             MatchingService matchingService,
-            AuthService authService,
-            EntityMapper mapper
+            AuthService authService
     ) {
         this.leadRepository = leadRepository;
         this.quoteRepository = quoteRepository;
@@ -52,49 +51,43 @@ public class LeadService {
         this.requirementService = requirementService;
         this.matchingService = matchingService;
         this.authService = authService;
-        this.mapper = mapper;
+    }
+
+    @Transactional
+    public RequestQuotesResponse requestLead(RequestLeadRequest request) {
+        User customer = authService.requireRole(Role.CUSTOMER, Role.ADMIN);
+        if (request.getCustomerId() != null
+                && customer.getRole() == Role.CUSTOMER
+                && !request.getCustomerId().equals(customer.getId())) {
+            throw new ForbiddenException("You can only request quotes for your own account.");
+        }
+        EventRequirement requirement = requirementService.getEntity(request.getEventRequirementId());
+        assertOwnsRequirement(customer, requirement);
+        Venue preferred = venueRepository.findById(request.getPreferredVenueId())
+                .orElseThrow(() -> new ResourceNotFoundException("Venue not found"));
+        preferred.getFacilities().size();
+        List<Venue> targets = LeadTargetSelector.select(rankedMatches(requirement), preferred, MatchingWeights.TOP_N);
+        return persistLeads(requirement, targets, preferred.getId());
     }
 
     @Transactional
     public RequestQuotesResponse requestQuotes(RequestQuotesRequest request) {
         User customer = authService.requireRole(Role.CUSTOMER, Role.ADMIN);
         EventRequirement requirement = requirementService.getEntity(request.getRequirementId());
-        if (!requirement.getCustomer().getId().equals(customer.getId()) && customer.getRole() != Role.ADMIN) {
-            throw new ForbiddenException("You can only request quotes for your own event");
-        }
-
-        List<Venue> venues = resolveTargetVenues(requirement, request.getVenueIds());
-        List<Lead> created = new ArrayList<>();
-        for (Venue venue : venues) {
-            if (leadRepository.existsByRequirement_IdAndVenue_Id(requirement.getId(), venue.getId())) {
-                continue;
+        assertOwnsRequirement(customer, requirement);
+        List<Venue> targets;
+        Long preferredId = null;
+        if (request.getVenueIds() != null && !request.getVenueIds().isEmpty()) {
+            targets = venueRepository.findAllById(request.getVenueIds()).stream()
+                    .limit(MatchingWeights.TOP_N)
+                    .toList();
+            if (!targets.isEmpty()) {
+                preferredId = targets.getFirst().getId();
             }
-            Lead lead = new Lead();
-            lead.setRequirement(requirement);
-            lead.setVenue(venue);
-            lead.setStatus(LeadStatus.SENT);
-            created.add(leadRepository.save(lead));
+        } else {
+            targets = LeadTargetSelector.select(rankedMatches(requirement), null, MatchingWeights.TOP_N);
         }
-
-        requirement.setStatus(RequirementStatus.QUOTES_REQUESTED);
-        requirementRepository.save(requirement);
-
-        List<LeadDto> allLeads = leadRepository.findByRequirement_IdOrderByCreatedAtDesc(requirement.getId())
-                .stream()
-                .map(this::toDto)
-                .toList();
-
-        int count = allLeads.size();
-        String confirmation = count == 1
-                ? "Your requirement has been sent to 1 highly relevant venue."
-                : "Your requirement has been sent to " + count + " highly relevant venues.";
-
-        return RequestQuotesResponse.builder()
-                .requirementId(requirement.getId())
-                .leadCount(count)
-                .confirmationMessage(confirmation)
-                .leads(allLeads)
-                .build();
+        return persistLeads(requirement, targets, preferredId);
     }
 
     @Transactional(readOnly = true)
@@ -107,47 +100,150 @@ public class LeadService {
     }
 
     @Transactional(readOnly = true)
-    public List<LeadDto> customerLeads() {
+    public List<LeadDto> forCustomer(Long customerId) {
         User user = authService.requireUser();
-        return requirementRepository.findByCustomer_IdOrderByCreatedAtDesc(user.getId()).stream()
+        if (user.getRole() != Role.ADMIN && !user.getId().equals(customerId)) {
+            throw new ForbiddenException("You can only view your own enquiries.");
+        }
+        return requirementRepository.findByCustomer_IdOrderByCreatedAtDesc(customerId).stream()
                 .flatMap(req -> leadRepository.findByRequirement_IdOrderByCreatedAtDesc(req.getId()).stream())
                 .map(this::toDto)
                 .toList();
     }
 
-    @Transactional
+    @Transactional(readOnly = true)
+    public List<LeadDto> customerLeads() {
+        return forCustomer(authService.requireUser().getId());
+    }
+
+    @Transactional(readOnly = true)
+    public List<LeadDto> forVenue(Long venueId) {
+        User partner = authService.requireRole(Role.VENUE_PARTNER, Role.ADMIN);
+        Venue venue = venueRepository.findWithOwnerById(venueId)
+                .orElseThrow(() -> new ResourceNotFoundException("Venue not found"));
+        assertOwnsVenue(partner, venue);
+        return leadRepository.findByVenue_IdOrderByCreatedAtDesc(venueId).stream()
+                .map(this::toDto)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public LeadDto get(Long id) {
-        User user = authService.requireUser();
-        Lead lead = leadRepository.findDetailedById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Lead not found"));
-        boolean owner = lead.getVenue().getOwner() != null && lead.getVenue().getOwner().getId().equals(user.getId());
-        boolean customer = lead.getRequirement().getCustomer().getId().equals(user.getId());
-        boolean admin = user.getRole() == Role.ADMIN;
-        if (!owner && !customer && !admin) {
-            throw new ForbiddenException("You cannot view this lead");
-        }
-        if (owner && lead.getStatus() == LeadStatus.SENT) {
+        Lead lead = loadOwnedLead(id, false);
+        return toDto(lead);
+    }
+
+    @Transactional
+    public LeadDto markViewed(Long id) {
+        Lead lead = loadOwnedLead(id, true);
+        if (lead.getStatus() == LeadStatus.NEW) {
             lead.setStatus(LeadStatus.VIEWED);
             leadRepository.save(lead);
         }
         return toDto(lead);
     }
 
-    private List<Venue> resolveTargetVenues(EventRequirement requirement, List<Long> venueIds) {
-        if (venueIds != null && !venueIds.isEmpty()) {
-            return venueRepository.findAllById(venueIds);
+    @Transactional
+    public LeadDto reject(Long id) {
+        Lead lead = loadOwnedLead(id, true);
+        if (lead.getStatus() == LeadStatus.QUOTE_SENT) {
+            throw new BadRequestException("A quote has already been sent for this lead.");
         }
-        List<Venue> all = venueRepository.findAll();
-        all.forEach(venue -> venue.getFacilities().size());
-        return matchingService.recommend(requirement, all).stream()
+        if (lead.getStatus() != LeadStatus.REJECTED && lead.getStatus() != LeadStatus.EXPIRED) {
+            lead.setStatus(LeadStatus.REJECTED);
+            leadRepository.save(lead);
+        }
+        return toDto(lead);
+    }
+
+    private RequestQuotesResponse persistLeads(EventRequirement requirement, List<Venue> targets, Long preferredId) {
+        List<Lead> existing = leadRepository.findByRequirement_IdOrderByCreatedAtDesc(requirement.getId());
+        for (Venue venue : targets) {
+            Lead lead = existing.stream()
+                    .filter(item -> item.getVenue().getId().equals(venue.getId()))
+                    .findFirst()
+                    .orElse(null);
+            if (lead == null) {
+                if (leadRepository.existsByRequirement_IdAndVenue_Id(requirement.getId(), venue.getId())) {
+                    continue;
+                }
+                lead = new Lead();
+                lead.setRequirement(requirement);
+                lead.setVenue(venue);
+                lead.setStatus(LeadStatus.NEW);
+            }
+            lead.setPreferred(preferredId != null && preferredId.equals(venue.getId()));
+            leadRepository.save(lead);
+        }
+
+        requirement.setStatus(RequirementStatus.QUOTES_REQUESTED);
+        requirementRepository.save(requirement);
+
+        int count = leadRepository.findByRequirement_IdOrderByCreatedAtDesc(requirement.getId()).size();
+        return RequestQuotesResponse.builder()
+                .requirementId(requirement.getId())
+                .eventType(requirement.getEventType())
+                .city(requirement.getCity())
+                .eventDate(requirement.getEventDate())
+                .guestCount(requirement.getGuestCount())
+                .minBudget(requirement.getMinBudget())
+                .maxBudget(requirement.getMaxBudget())
+                .preferredVenueId(preferredId)
+                .leadCount(count)
+                .confirmationTitle("Your request has been sent!")
+                .confirmationMessage("Your requirement has been shared with up to 6 highly relevant venues.")
+                .leads(List.of())
+                .build();
+    }
+
+    private List<Venue> rankedMatches(EventRequirement requirement) {
+        List<Venue> venues = venueRepository.findAll();
+        venues.forEach(venue -> venue.getFacilities().size());
+        return matchingService.recommend(requirement, venues).stream()
                 .map(MatchingService.ScoredVenue::venue)
                 .toList();
     }
 
-    private LeadDto toDto(Lead lead) {
+    private Lead loadOwnedLead(Long id, boolean partnerOnly) {
+        User user = authService.requireUser();
+        Lead lead = leadRepository.findDetailedById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Lead not found"));
+        lead.getRequirement().getFacilities().size();
+        boolean owner = lead.getVenue().getOwner() != null && lead.getVenue().getOwner().getId().equals(user.getId());
+        boolean customer = lead.getRequirement().getCustomer().getId().equals(user.getId());
+        boolean admin = user.getRole() == Role.ADMIN;
+        if (partnerOnly) {
+            if (!owner && !admin) {
+                throw new ForbiddenException("You cannot update this lead.");
+            }
+            return lead;
+        }
+        if (!owner && !customer && !admin) {
+            throw new ForbiddenException("You cannot view this lead.");
+        }
+        return lead;
+    }
+
+    private void assertOwnsRequirement(User customer, EventRequirement requirement) {
+        if (!requirement.getCustomer().getId().equals(customer.getId()) && customer.getRole() != Role.ADMIN) {
+            throw new ForbiddenException("You can only request quotes for your own event.");
+        }
+    }
+
+    private void assertOwnsVenue(User partner, Venue venue) {
+        boolean owner = venue.getOwner() != null && venue.getOwner().getId().equals(partner.getId());
+        if (!owner && partner.getRole() != Role.ADMIN) {
+            throw new ForbiddenException("You can only view leads for your own venue.");
+        }
+    }
+
+    LeadDto toDto(Lead lead) {
         EventRequirement requirement = lead.getRequirement();
         Venue venue = lead.getVenue();
         boolean quoted = quoteRepository.findByLead_Id(lead.getId()).isPresent();
+        List<String> facilities = requirement.getFacilities() == null
+                ? List.of()
+                : new ArrayList<>(requirement.getFacilities());
         return LeadDto.builder()
                 .id(lead.getId())
                 .requirementId(requirement.getId())
@@ -162,10 +258,11 @@ public class LeadService {
                 .minBudget(requirement.getMinBudget())
                 .maxBudget(requirement.getMaxBudget())
                 .requirements(requirement.getRequirements())
-                .facilities(requirement.getFacilities())
+                .facilities(facilities)
                 .status(lead.getStatus())
                 .createdAt(lead.getCreatedAt())
-                .quoted(quoted)
+                .quoted(quoted || lead.getStatus() == LeadStatus.QUOTE_SENT)
+                .preferred(lead.isPreferred())
                 .build();
     }
 }

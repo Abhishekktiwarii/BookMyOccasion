@@ -8,6 +8,7 @@ import {
   Lead,
   PartnerDashboard,
   Quote,
+  QuoteRequestResult,
   User,
   VenueDetail,
   VenueSummary
@@ -17,30 +18,43 @@ import {
 export class MarketplaceService {
   constructor(private http: HttpClient) {}
 
-  requestQuotes(requirementId: number, venueIds?: number[]): Observable<ApiResponse<{
-    requirementId: number;
-    leadCount: number;
-    confirmationMessage: string;
-    leads: Lead[];
-  }>> {
-    return this.http.post<ApiResponse<{
-      requirementId: number;
-      leadCount: number;
-      confirmationMessage: string;
-      leads: Lead[];
-    }>>('/api/leads/request-quotes', { requirementId, venueIds });
+  requestLead(body: {
+    customerId: number;
+    eventRequirementId: number;
+    preferredVenueId: number;
+  }): Observable<ApiResponse<QuoteRequestResult>> {
+    return this.http.post<ApiResponse<QuoteRequestResult>>('/api/leads/request', body);
+  }
+
+  requestQuotes(requirementId: number, venueIds?: number[]): Observable<ApiResponse<QuoteRequestResult>> {
+    return this.http.post<ApiResponse<QuoteRequestResult>>('/api/leads/request-quotes', { requirementId, venueIds });
   }
 
   partnerLeads(): Observable<ApiResponse<Lead[]>> {
     return this.http.get<ApiResponse<Lead[]>>('/api/leads');
   }
 
-  customerLeads(): Observable<ApiResponse<Lead[]>> {
+  customerLeads(customerId?: number): Observable<ApiResponse<Lead[]>> {
+    if (customerId) {
+      return this.http.get<ApiResponse<Lead[]>>(`/api/leads/customer/${customerId}`);
+    }
     return this.http.get<ApiResponse<Lead[]>>('/api/leads/mine');
+  }
+
+  venueLeads(venueId: number): Observable<ApiResponse<Lead[]>> {
+    return this.http.get<ApiResponse<Lead[]>>(`/api/leads/venue/${venueId}`);
   }
 
   lead(id: number): Observable<ApiResponse<Lead>> {
     return this.http.get<ApiResponse<Lead>>(`/api/leads/${id}`);
+  }
+
+  markLeadViewed(id: number): Observable<ApiResponse<Lead>> {
+    return this.http.patch<ApiResponse<Lead>>(`/api/leads/${id}/view`, {});
+  }
+
+  rejectLead(id: number): Observable<ApiResponse<Lead>> {
+    return this.http.patch<ApiResponse<Lead>>(`/api/leads/${id}/reject`, {});
   }
 
   sendQuote(body: {

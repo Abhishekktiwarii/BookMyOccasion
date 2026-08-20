@@ -77,7 +77,7 @@ public class BookingService {
         booking.setQuote(quote);
         booking.setEventRequirement(requirement);
         booking.setBookingAmount(amount);
-        booking.setPlatformCommission(commission);
+        booking.setManchCommission(commission);
         booking.setStatus(BookingStatus.CONFIRMED);
         booking.setBookingDate(requirement.getEventDate());
 
@@ -140,7 +140,8 @@ public class BookingService {
                 .quoteId(booking.getQuote().getId())
                 .eventRequirementId(booking.getEventRequirement().getId())
                 .bookingAmount(booking.getBookingAmount())
-                .platformCommission(booking.getPlatformCommission())
+                .manchCommission(booking.getManchCommission())
+                .platformCommission(booking.getManchCommission())
                 .commissionRate(commissionRate)
                 .status(booking.getStatus())
                 .bookingDate(booking.getBookingDate())

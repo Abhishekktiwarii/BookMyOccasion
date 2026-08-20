@@ -1,5 +1,4 @@
 import { Component, OnInit } from '@angular/core';
-import { Router } from '@angular/router';
 import { Quote } from '../core/models/models';
 import { AuthService } from '../core/services/auth.service';
 import { MarketplaceService } from '../core/services/marketplace.service';
@@ -11,51 +10,40 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
   imports: [InrPipe],
   template: `
     <section class="section">
-      <h1>Compare quotes</h1>
-      <p class="lead">Accepting a quote creates a booking and calculates BookMyOccasion’s 7% commission.</p>
-      @if (error) { <p class="error">{{ error }}</p> }
-      <div class="compare-grid">
+      <p class="eyebrow">Customer</p>
+      <h1>My Quotes</h1>
+      <p class="lead">Quotes from venue partners for your event briefs.</p>
+      <div class="grid-2">
         @for (quote of quotes; track quote.id) {
-          <article class="card quote-card">
-            @if (quote.venueImageUrl) {
-              <img [src]="quote.venueImageUrl" [alt]="quote.venueName" />
-            }
+          <article class="card">
+            <p class="eyebrow">{{ quote.eventType || 'Event' }}</p>
             <h3>{{ quote.venueName }}</h3>
+            <p class="muted">{{ quote.venueCity }} · {{ quote.eventDate }}</p>
             <p class="price">{{ quote.totalAmount | inr }}</p>
             <ul class="plain">
-              <li>{{ quote.cateringIncluded ? 'Catering included' : 'Catering extra' }}</li>
-              <li>{{ quote.decorationIncluded ? 'Decoration included' : 'Decoration extra' }}</li>
-              <li>{{ quote.parkingIncluded ? 'Parking included' : 'Parking extra' }}</li>
+              <li>Catering: {{ quote.cateringIncluded ? 'Included' : 'Not included' }}</li>
+              <li>Decoration: {{ quote.decorationIncluded ? 'Included' : 'Not included' }}</li>
+              <li>Parking: {{ quote.parkingIncluded ? 'Included' : 'Not included' }}</li>
             </ul>
-            <p class="muted">{{ quote.notes }}</p>
-            <p class="muted">Status: {{ quote.status }} · Valid until {{ quote.validUntil }}</p>
-            @if (quote.status === 'SENT') {
-              <button class="btn btn-primary" type="button" (click)="accept(quote.id)">Accept Quote</button>
-            }
+            @if (quote.notes) { <p>{{ quote.notes }}</p> }
+            <p class="enquiry-status">{{ quote.status }}</p>
           </article>
         }
       </div>
-      @if (!quotes.length) { <p class="muted">No quotes yet. Request quotes from your shortlist first.</p> }
+      @if (!quotes.length) {
+        <p class="muted">No quotes yet. Request a quote from a venue to get started.</p>
+      }
     </section>
   `
 })
 export class QuotesComponent implements OnInit {
   quotes: Quote[] = [];
-  error = '';
 
-  constructor(private marketplace: MarketplaceService, private auth: AuthService, private router: Router) {}
+  constructor(private marketplace: MarketplaceService, private auth: AuthService) {}
 
   ngOnInit(): void {
     const user = this.auth.user();
     if (!user) return;
     this.marketplace.quotesForCustomer(user.id).subscribe(res => this.quotes = res.data || []);
-  }
-
-  accept(quoteId: number): void {
-    this.error = '';
-    this.marketplace.acceptQuote(quoteId).subscribe({
-      next: res => this.router.navigate(['/booking', res.data.id]),
-      error: err => this.error = err.message
-    });
   }
 }

@@ -1,12 +1,24 @@
 package com.bookmyoccasion.entity;
 
 import com.bookmyoccasion.enums.LeadStatus;
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.PrePersist;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.validation.constraints.NotNull;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Getter
 @Setter
@@ -14,7 +26,7 @@ import java.time.Instant;
 @Entity
 @Table(
         name = "leads",
-        uniqueConstraints = @UniqueConstraint(columnNames = {"requirement_id", "venue_id"})
+        uniqueConstraints = @UniqueConstraint(name = "uk_lead_requirement_venue", columnNames = {"requirement_id", "venue_id"})
 )
 public class Lead {
 
@@ -22,28 +34,34 @@ public class Lead {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "requirement_id")
+    @JoinColumn(name = "requirement_id", nullable = false)
     private EventRequirement requirement;
 
+    @NotNull
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
-    @JoinColumn(name = "venue_id")
+    @JoinColumn(name = "venue_id", nullable = false)
     private Venue venue;
 
-    @Enumerated(EnumType.STRING)
+    @NotNull
+    @Convert(converter = LeadStatusConverter.class)
     @Column(nullable = false, length = 40)
     private LeadStatus status;
 
+    @Column(nullable = false, columnDefinition = "bit(1) default 0")
+    private boolean preferred;
+
     @Column(nullable = false, updatable = false)
-    private Instant createdAt;
+    private LocalDateTime createdAt;
 
     @PrePersist
     void onCreate() {
         if (createdAt == null) {
-            createdAt = Instant.now();
+            createdAt = LocalDateTime.now();
         }
         if (status == null) {
-            status = LeadStatus.SENT;
+            status = LeadStatus.NEW;
         }
     }
 }

@@ -4,6 +4,7 @@ import com.bookmyoccasion.dto.EventRequirementDto;
 import com.bookmyoccasion.dto.ReviewDto;
 import com.bookmyoccasion.dto.UserDto;
 import com.bookmyoccasion.dto.VenueDetailDto;
+import com.bookmyoccasion.dto.VenueRecommendationResponse;
 import com.bookmyoccasion.dto.VenueSummaryDto;
 import com.bookmyoccasion.entity.EventRequirement;
 import com.bookmyoccasion.entity.Review;
@@ -11,8 +12,11 @@ import com.bookmyoccasion.entity.User;
 import com.bookmyoccasion.entity.Venue;
 import com.bookmyoccasion.entity.VenueFacility;
 import com.bookmyoccasion.entity.VenueImage;
+import com.bookmyoccasion.service.MatchingService;
 import org.springframework.stereotype.Component;
 
+import java.math.RoundingMode;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 
@@ -41,10 +45,38 @@ public class EntityMapper {
                 .minBudget(requirement.getMinBudget())
                 .maxBudget(requirement.getMaxBudget())
                 .requirements(requirement.getRequirements())
-                .facilities(requirement.getFacilities())
+                .facilities(requirement.getFacilities() == null ? List.of() : new ArrayList<>(requirement.getFacilities()))
                 .status(requirement.getStatus())
                 .createdAt(requirement.getCreatedAt())
                 .build();
+    }
+
+    public VenueRecommendationResponse toVenueRecommendation(MatchingService.ScoredVenue scored) {
+        Venue venue = scored.venue();
+        return VenueRecommendationResponse.builder()
+                .venueId(venue.getId())
+                .venueName(venue.getName())
+                .city(venue.getCity())
+                .area(venue.getArea())
+                .venueType(venue.getVenueType())
+                .minCapacity(venue.getMinCapacity())
+                .maxCapacity(venue.getMaxCapacity())
+                .minPrice(venue.getMinPrice())
+                .maxPrice(venue.getMaxPrice())
+                .rating(venue.getRating())
+                .reviewCount(venue.getReviewCount())
+                .primaryImage(primaryImage(venue))
+                .facilities(facilityNames(venue))
+                .matchScore(scored.matchScore())
+                .matchingSummary(scored.matchingSummary())
+                .build();
+    }
+
+    public VenueSummaryDto toVenueSummary(MatchingService.ScoredVenue scored) {
+        int matchPercent = scored.matchScore() == null
+                ? null
+                : scored.matchScore().setScale(0, RoundingMode.HALF_UP).intValue();
+        return toVenueSummary(scored.venue(), matchPercent);
     }
 
     public VenueSummaryDto toVenueSummary(Venue venue, Integer matchPercent) {

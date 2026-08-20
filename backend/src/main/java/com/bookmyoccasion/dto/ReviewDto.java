@@ -3,7 +3,7 @@ package com.bookmyoccasion.dto;
 import lombok.Builder;
 import lombok.Getter;
 
-import java.time.Instant;
+import java.time.LocalDateTime;
 
 @Getter
 @Builder
@@ -13,5 +13,5 @@ public class ReviewDto {
     private String customerName;
     private Integer rating;
     private String comment;
-    private Instant createdAt;
+    private LocalDateTime createdAt;
 }

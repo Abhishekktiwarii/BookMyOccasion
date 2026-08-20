@@ -11,8 +11,8 @@ import { InrPipe } from '../pipes/inr.pipe';
     <article class="venue-card">
       <a [routerLink]="['/venues', venue.id]" class="venue-card__media">
         <img [src]="venue.primaryImageUrl" [alt]="venue.name" />
-        @if (venue.matchPercent) {
-          <span class="badge badge-gold">{{ venue.matchPercent }}% Match</span>
+        @if (venue.matchScore || venue.matchPercent) {
+          <span class="badge badge-gold">{{ venue.matchScore ?? venue.matchPercent }}% Match</span>
         }
         @if (venue.verified) {
           <span class="badge badge-ink">Verified</span>
@@ -22,6 +22,9 @@ import { InrPipe } from '../pipes/inr.pipe';
         <p class="eyebrow">{{ venue.venueType.split('_').join(' ') }} · {{ venue.city }}</p>
         <h3><a [routerLink]="['/venues', venue.id]">{{ venue.name }}</a></h3>
         <p class="muted">{{ venue.area }} · {{ venue.minCapacity }}–{{ venue.maxCapacity }} guests</p>
+        @if (venue.matchingSummary) {
+          <p class="muted venue-card__summary">{{ venue.matchingSummary }}</p>
+        }
         <p class="price">{{ venue.minPrice | inr }} – {{ venue.maxPrice | inr }}</p>
         <p class="rating">★ {{ venue.rating }} <span class="muted">({{ venue.reviewCount }})</span></p>
         <div class="venue-card__actions">
