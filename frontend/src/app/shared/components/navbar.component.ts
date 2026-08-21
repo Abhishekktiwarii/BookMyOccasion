@@ -8,17 +8,23 @@ import { ROLE_LABELS } from '../../core/models/models';
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <header class="nav" [class.nav--public]="!auth.isAuthenticated()" [class.nav--admin]="role === 'ADMIN'" [class.nav--customer]="role === 'CUSTOMER'">
+    <header class="nav" [class.nav--public]="!auth.isAuthenticated()" [class.nav--admin]="role === 'ADMIN'" [class.nav--customer]="role === 'CUSTOMER'" [class.is-open]="navOpen">
+      @if (role === 'CUSTOMER') {
+        <button class="nav-burger" type="button" (click)="navOpen = !navOpen" [attr.aria-expanded]="navOpen" aria-controls="customer-nav">
+          <span class="sr-only">{{ navOpen ? 'Close menu' : 'Open menu' }}</span>
+          <span aria-hidden="true"></span>
+        </button>
+      }
       <a [routerLink]="brandLink" class="brand">Manch</a>
       @if (auth.isAuthenticated()) {
-        <nav class="nav__links">
+        <nav class="nav__links" id="customer-nav">
           @if (role === 'CUSTOMER') {
-            <a routerLink="/home" routerLinkActive="active">Home</a>
-            <a routerLink="/find-venue" routerLinkActive="active">Find My Venue</a>
-            <a routerLink="/customer/enquiries" routerLinkActive="active">My Enquiries</a>
-            <a routerLink="/customer/quotes" routerLinkActive="active">Quotes</a>
-            <a routerLink="/customer/bookings" routerLinkActive="active">Bookings</a>
-            <a routerLink="/compare" routerLinkActive="active">Compare</a>
+            <a routerLink="/home" routerLinkActive="active" (click)="navOpen = false">Home</a>
+            <a routerLink="/find-venue" routerLinkActive="active" (click)="navOpen = false">Find My Venue</a>
+            <a routerLink="/customer/enquiries" routerLinkActive="active" (click)="navOpen = false">My Enquiries</a>
+            <a routerLink="/customer/quotes" routerLinkActive="active" (click)="navOpen = false">Quotes</a>
+            <a routerLink="/customer/bookings" routerLinkActive="active" (click)="navOpen = false">Bookings</a>
+            <a routerLink="/compare" routerLinkActive="active" (click)="navOpen = false">Compare</a>
           }
           @if (role === 'VENUE_PARTNER') {
             <a routerLink="/partner/dashboard" routerLinkActive="active">Dashboard</a>
@@ -41,7 +47,7 @@ import { ROLE_LABELS } from '../../core/models/models';
               </svg>
             </button>
             <div class="nav-profile">
-              <button class="nav-profile__btn" type="button" (click)="menuOpen = !menuOpen" [attr.aria-expanded]="menuOpen" aria-haspopup="true">
+              <button class="nav-profile__btn" type="button" (click)="menuOpen = !menuOpen" [attr.aria-expanded]="menuOpen" aria-haspopup="true" [attr.aria-label]="'Account menu for ' + (auth.user()?.name || 'customer')">
                 <span class="nav-avatar" aria-hidden="true">{{ initials }}</span>
                 <span class="nav-profile__copy">
                   <strong>{{ auth.user()?.name }}</strong>
@@ -81,6 +87,7 @@ import { ROLE_LABELS } from '../../core/models/models';
 export class NavbarComponent {
   labels = ROLE_LABELS;
   menuOpen = false;
+  navOpen = false;
 
   constructor(public auth: AuthService, private router: Router, private host: ElementRef<HTMLElement>) {}
 
@@ -102,16 +109,19 @@ export class NavbarComponent {
   onDocumentClick(event: MouseEvent): void {
     if (!this.host.nativeElement.contains(event.target as Node)) {
       this.menuOpen = false;
+      this.navOpen = false;
     }
   }
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
     this.menuOpen = false;
+    this.navOpen = false;
   }
 
   logout(): void {
     this.menuOpen = false;
+    this.navOpen = false;
     this.auth.logout();
     void this.router.navigate(['/']);
   }
