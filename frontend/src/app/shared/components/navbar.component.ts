@@ -1,4 +1,4 @@
-import { Component } from '@angular/core';
+import { Component, ElementRef, HostListener } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ROLE_LABELS } from '../../core/models/models';
@@ -8,7 +8,7 @@ import { ROLE_LABELS } from '../../core/models/models';
   standalone: true,
   imports: [RouterLink, RouterLinkActive],
   template: `
-    <header class="nav" [class.nav--public]="!auth.isAuthenticated()" [class.nav--admin]="role === 'ADMIN'">
+    <header class="nav" [class.nav--public]="!auth.isAuthenticated()" [class.nav--admin]="role === 'ADMIN'" [class.nav--customer]="role === 'CUSTOMER'">
       <a [routerLink]="brandLink" class="brand">Manch</a>
       @if (auth.isAuthenticated()) {
         <nav class="nav__links">
@@ -33,11 +33,35 @@ import { ROLE_LABELS } from '../../core/models/models';
           }
         </nav>
         <div class="nav__user">
-          <div>
-            <strong>{{ auth.user()?.name }}</strong>
-            <p class="muted tiny">{{ labels[role!] }}</p>
-          </div>
-          <button class="btn btn-ghost" type="button" (click)="logout()">Logout</button>
+          @if (role === 'CUSTOMER') {
+            <button class="nav-bell" type="button" aria-label="Notifications">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M6 9a6 6 0 1 1 12 0c0 4 1.5 5.5 1.5 5.5H4.5S6 13 6 9z" fill="none" stroke="currentColor" stroke-width="1.6"/>
+                <path d="M10 18a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.6"/>
+              </svg>
+            </button>
+            <div class="nav-profile">
+              <button class="nav-profile__btn" type="button" (click)="menuOpen = !menuOpen" [attr.aria-expanded]="menuOpen" aria-haspopup="true">
+                <span class="nav-avatar" aria-hidden="true">{{ initials }}</span>
+                <span class="nav-profile__copy">
+                  <strong>{{ auth.user()?.name }}</strong>
+                  <p class="muted tiny">{{ labels[role!] }}</p>
+                </span>
+                <span class="nav-caret" aria-hidden="true"></span>
+              </button>
+              @if (menuOpen) {
+                <div class="nav-menu" role="menu">
+                  <button type="button" role="menuitem" (click)="logout()">Logout</button>
+                </div>
+              }
+            </div>
+          } @else {
+            <div>
+              <strong>{{ auth.user()?.name }}</strong>
+              <p class="muted tiny">{{ labels[role!] }}</p>
+            </div>
+            <button class="btn btn-ghost" type="button" (click)="logout()">Logout</button>
+          }
         </div>
       } @else {
         <nav class="nav__links">
@@ -56,8 +80,9 @@ import { ROLE_LABELS } from '../../core/models/models';
 })
 export class NavbarComponent {
   labels = ROLE_LABELS;
+  menuOpen = false;
 
-  constructor(public auth: AuthService, private router: Router) {}
+  constructor(public auth: AuthService, private router: Router, private host: ElementRef<HTMLElement>) {}
 
   get role() {
     return this.auth.user()?.role;
@@ -67,7 +92,26 @@ export class NavbarComponent {
     return this.auth.isAuthenticated() ? this.auth.homePath() : '/';
   }
 
+  get initials(): string {
+    const parts = (this.auth.user()?.name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return 'M';
+    return parts.slice(0, 2).map(part => part[0].toUpperCase()).join('');
+  }
+
+  @HostListener('document:click', ['$event'])
+  onDocumentClick(event: MouseEvent): void {
+    if (!this.host.nativeElement.contains(event.target as Node)) {
+      this.menuOpen = false;
+    }
+  }
+
+  @HostListener('document:keydown.escape')
+  onEscape(): void {
+    this.menuOpen = false;
+  }
+
   logout(): void {
+    this.menuOpen = false;
     this.auth.logout();
     void this.router.navigate(['/']);
   }
