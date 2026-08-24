@@ -1,6 +1,6 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { ActivatedRoute, Router } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Lead } from '../core/models/models';
 import { MarketplaceService } from '../core/services/marketplace.service';
 import { InrPipe } from '../shared/pipes/inr.pipe';
@@ -8,10 +8,16 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
 @Component({
   selector: 'app-partner-lead-detail',
   standalone: true,
-  imports: [FormsModule, InrPipe],
+  imports: [FormsModule, InrPipe, RouterLink],
   template: `
+    @if (error && !lead) {
+      <section class="pdash pdetail">
+        <p class="error">{{ error }}</p>
+        <a class="btn btn-ghost" routerLink="/partner/leads">Back to Leads</a>
+      </section>
+    }
     @if (lead) {
-      <section class="page-narrow">
+      <section class="pdash pdetail">
         <p class="eyebrow">{{ lead.status === 'NEW' ? 'NEW LEAD' : statusLabel(lead.status) }}</p>
         <h1>{{ lead.eventType }} request</h1>
         <article class="card">

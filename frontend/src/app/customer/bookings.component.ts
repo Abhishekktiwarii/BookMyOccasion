@@ -13,7 +13,6 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
     <section class="bookings-page">
       <header class="bookings-hero">
         <div>
-          <p class="bookings-eyebrow">Customer</p>
           <h1>My bookings</h1>
           <p class="bookings-lede">All your venue bookings in one place</p>
         </div>

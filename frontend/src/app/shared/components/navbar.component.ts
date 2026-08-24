@@ -2,12 +2,17 @@ import { Component, ElementRef, HostListener } from '@angular/core';
 import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ROLE_LABELS } from '../../core/models/models';
+import { VenuePartnerNavbarComponent } from './venue-partner-navbar.component';
+import { ConfirmDialogComponent } from './confirm-dialog.component';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive],
+  imports: [RouterLink, RouterLinkActive, VenuePartnerNavbarComponent, ConfirmDialogComponent],
   template: `
+    @if (role === 'VENUE_PARTNER') {
+      <app-venue-partner-navbar />
+    } @else {
     <header
       class="nav"
       [class.nav--public]="!auth.isAuthenticated()"
@@ -45,25 +50,39 @@ import { ROLE_LABELS } from '../../core/models/models';
         @if (auth.isAuthenticated()) {
           <nav class="nav__links" id="customer-nav" [attr.aria-label]="role === 'CUSTOMER' ? 'Customer' : 'Primary'">
             @if (role === 'CUSTOMER') {
-              <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">Home</a>
-              <a routerLink="/find-venue" routerLinkActive="active" (click)="closeMenus()">Find My Venue</a>
-              <a routerLink="/customer/enquiries" routerLinkActive="active" (click)="closeMenus()">My Enquiries</a>
-              <a routerLink="/customer/quotes" routerLinkActive="active" (click)="closeMenus()">Quotes</a>
-              <a routerLink="/customer/bookings" routerLinkActive="active" (click)="closeMenus()">Bookings</a>
-              <a routerLink="/compare" routerLinkActive="active" (click)="closeMenus()">Compare</a>
-            }
-            @if (role === 'VENUE_PARTNER') {
-              <a routerLink="/partner/dashboard" routerLinkActive="active">Dashboard</a>
-              <a routerLink="/partner/leads" routerLinkActive="active">Leads</a>
-              <a routerLink="/partner/quotes" routerLinkActive="active">Quotes</a>
-              <a routerLink="/partner/bookings" routerLinkActive="active">Bookings</a>
-              <a routerLink="/partner/wallet" routerLinkActive="active">Wallet</a>
-              <a routerLink="/partner/venue" routerLinkActive="active">Venue</a>
+              <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.2 12 4.8l7.5 6.4V20a1.5 1.5 0 0 1-1.5 1.5h-4.2v-6.2H10.2V21.5H6A1.5 1.5 0 0 1 4.5 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+                Home
+              </a>
+              <a routerLink="/find-venue" routerLinkActive="active" (click)="closeMenus()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 16.2 20.2 20.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                Find My Venue
+              </a>
+              <a routerLink="/customer/enquiries" routerLinkActive="active" (click)="closeMenus()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="16.2" cy="9" r="2.3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3.8 19a5.4 5.4 0 0 1 10.4 0M16 16.4a4.2 4.2 0 0 1 4.6 2.6" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+                My Enquiries
+              </a>
+              <a routerLink="/customer/quotes" routerLinkActive="active" (click)="closeMenus()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3.5h7.2L19.5 9v11.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M14 3.8V9h5.2M8.5 13h7M8.5 16.5h5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                Quotes
+              </a>
+              <a routerLink="/customer/bookings" routerLinkActive="active" (click)="closeMenus()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 3.5v4M16 3.5v4M3.5 10h17" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                Bookings
+              </a>
+              <a routerLink="/compare" routerLinkActive="active" (click)="closeMenus()">
+                <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="15" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="4.5" width="7" height="15" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 9h1.6M6.2 12.5h1.6M16.2 9h1.6M16.2 12.5h1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                Compare
+              </a>
             }
             @if (role === 'ADMIN') {
               <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Control center</a>
             }
           </nav>
+
+          @if (role === 'CUSTOMER') {
+            <div class="nav-spacer" aria-hidden="true"></div>
+          }
 
           <div class="nav__user">
             @if (role === 'CUSTOMER') {
@@ -87,16 +106,38 @@ import { ROLE_LABELS } from '../../core/models/models';
                 >
                   <span class="nav-avatar" aria-hidden="true">{{ initials }}</span>
                   <span class="nav-profile__copy">
-                    <strong>{{ auth.user()?.name }}</strong>
+                    <span class="nav-profile__name">
+                      <strong>{{ auth.user()?.name }}</strong>
+                      <svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true">
+                        <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+                      </svg>
+                    </span>
                     <span>{{ labels[role!] }}</span>
                   </span>
-                  <svg class="nav-caret" viewBox="0 0 12 12" aria-hidden="true">
-                    <path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-                  </svg>
                 </button>
                 @if (menuOpen) {
-                  <div class="nav-menu" role="menu" id="customer-profile-menu" aria-labelledby="customer-profile-btn">
-                    <button type="button" role="menuitem" (click)="logout()">Logout</button>
+                  <div class="nav-menu nav-menu--account" role="menu" id="customer-profile-menu" aria-labelledby="customer-profile-btn">
+                    <div class="nav-menu__head">
+                      <span class="nav-avatar" aria-hidden="true">{{ initials }}</span>
+                      <span class="nav-profile__copy">
+                        <strong>{{ auth.user()?.name }}</strong>
+                        <span>{{ auth.user()?.email }}</span>
+                      </span>
+                    </div>
+                    <div class="nav-menu__list">
+                      <a role="menuitem" routerLink="/customer/profile" routerLinkActive="is-on" (click)="closeMenus()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M5.5 19a6.5 6.5 0 0 1 13 0" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+                        My Profile
+                      </a>
+                      <a role="menuitem" routerLink="/customer/profile" fragment="account-security" (click)="closeMenus()">
+                        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 3.5v2.2M12 18.3v2.2M4.7 6.7l1.6 1.6M17.7 15.7l1.6 1.6M3.5 12h2.2M18.3 12h2.2M4.7 17.3l1.6-1.6M17.7 8.3l1.6-1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+                        Account Settings
+                      </a>
+                    </div>
+                    <button type="button" role="menuitem" class="nav-menu__logout" (click)="askLogout()">
+                      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 7V5.8A1.8 1.8 0 0 1 11.8 4H18a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-6.2A1.8 1.8 0 0 1 10 18.2V17M4 12h10M7 9l-3 3 3 3" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                      Logout
+                    </button>
                   </div>
                 }
               </div>
@@ -122,12 +163,22 @@ import { ROLE_LABELS } from '../../core/models/models';
         }
       </div>
     </header>
+    }
+    <app-confirm-dialog
+      [open]="logoutOpen"
+      title="Log out?"
+      message="Are you sure you want to log out of your Manch account?"
+      confirmLabel="Log out"
+      (confirm)="logout()"
+      (cancel)="logoutOpen = false"
+    />
   `
 })
 export class NavbarComponent {
   labels = ROLE_LABELS;
   menuOpen = false;
   navOpen = false;
+  logoutOpen = false;
 
   constructor(public auth: AuthService, private router: Router, private host: ElementRef<HTMLElement>) {}
 
@@ -150,6 +201,11 @@ export class NavbarComponent {
     this.navOpen = false;
   }
 
+  askLogout(): void {
+    this.closeMenus();
+    this.logoutOpen = true;
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     if (!this.host.nativeElement.contains(event.target as Node)) {
@@ -159,12 +215,18 @@ export class NavbarComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (this.logoutOpen) {
+      this.logoutOpen = false;
+      return;
+    }
     this.closeMenus();
   }
 
   logout(): void {
+    const role = this.auth.user()?.role || 'CUSTOMER';
+    this.logoutOpen = false;
     this.closeMenus();
     this.auth.logout();
-    void this.router.navigate(['/']);
+    void this.router.navigate(['/login'], { queryParams: { role } });
   }
 }

@@ -80,6 +80,12 @@ export class AuthService {
     return this.http.post<ApiResponse<void>>('/api/auth/forgot-password', { identifier, role });
   }
 
+  updateProfile(body: { name: string; email: string; phone: string }): Observable<ApiResponse<User>> {
+    return this.http.put<ApiResponse<User>>('/api/auth/me', body).pipe(
+      tap(response => this.persistUser(response.data))
+    );
+  }
+
   logout(): void {
     this.clearSession();
   }
@@ -103,6 +109,17 @@ export class AuthService {
       return typeof payload.exp === 'number' && payload.exp * 1000 > Date.now() + 3000;
     } catch {
       return false;
+    }
+  }
+
+  private persistUser(user: User): void {
+    this.user.set(user);
+    const raw = JSON.stringify(user);
+    if (localStorage.getItem(TOKEN_KEY)) {
+      localStorage.setItem(USER_KEY, raw);
+    }
+    if (sessionStorage.getItem(TOKEN_KEY)) {
+      sessionStorage.setItem(USER_KEY, raw);
     }
   }
 

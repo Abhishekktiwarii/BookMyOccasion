@@ -155,29 +155,41 @@ export class AdminVenuesComponent implements OnInit {
   }
 
   edit(venue: VenueSummary): void {
-    this.editId = venue.id;
-    this.form = {
-      ...this.blank(),
-      name: venue.name,
-      city: venue.city,
-      area: venue.area,
-      address: venue.address,
-      minCapacity: venue.minCapacity,
-      maxCapacity: venue.maxCapacity,
-      minPrice: venue.minPrice,
-      maxPrice: venue.maxPrice,
-      venueType: venue.venueType,
-      verified: venue.verified,
-      facilities: venue.facilities,
-      imageUrls: venue.primaryImageUrl ? [venue.primaryImageUrl] : []
-    };
-    this.imageUrl = venue.primaryImageUrl;
-    this.editing = true;
+    this.error = '';
+    this.marketplace.adminVenue(venue.id).subscribe({
+      next: res => {
+        const detail = res.data;
+        this.editId = venue.id;
+        this.form = {
+          ...this.blank(),
+          name: detail.name,
+          description: detail.description || this.blank().description,
+          city: detail.city,
+          area: detail.area,
+          address: detail.address,
+          minCapacity: detail.minCapacity,
+          maxCapacity: detail.maxCapacity,
+          minPrice: detail.minPrice,
+          maxPrice: detail.maxPrice,
+          venueType: detail.venueType,
+          verified: detail.verified,
+          facilities: detail.facilities || [],
+          imageUrls: detail.imageUrls?.length ? [...detail.imageUrls] : (detail.primaryImageUrl ? [detail.primaryImageUrl] : []),
+          ownerId: detail.ownerId
+        };
+        this.imageUrl = this.form.imageUrls[0] || '';
+        this.editing = true;
+      },
+      error: err => this.error = err.message || 'Unable to load this venue for editing.'
+    });
   }
 
   save(): void {
     this.error = '';
-    if (this.imageUrl) this.form.imageUrls = [this.imageUrl];
+    if (this.imageUrl) {
+      const rest = (this.form.imageUrls || []).filter((url: string) => url && url !== this.imageUrl);
+      this.form.imageUrls = [this.imageUrl, ...rest];
+    }
     const req = this.editId
       ? this.marketplace.updateVenue(this.editId, this.form)
       : this.marketplace.createVenue(this.form);

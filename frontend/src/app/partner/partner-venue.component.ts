@@ -1,5 +1,7 @@
 import { Component, OnInit } from '@angular/core';
 import { FormsModule } from '@angular/forms';
+import { forkJoin, of } from 'rxjs';
+import { catchError } from 'rxjs/operators';
 import { FACILITY_OPTIONS, VENUE_TYPES, VenueDetail, VenueSummary } from '../core/models/models';
 import { VenueService } from '../core/services/venue.service';
 import { MarketplaceService } from '../core/services/marketplace.service';
@@ -10,27 +12,139 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
   standalone: true,
   imports: [InrPipe, FormsModule],
   template: `
-    <section class="section">
-      <h1>Venue profile</h1>
-      <p class="lead">Update your listing. Verification and customer reviews are managed by Manch.</p>
+    <section class="pvenue">
+      <header class="pdash-hero">
+        <div>
+          <h1>Venue profile</h1>
+          <p>Update your venue listing and details.</p>
+        </div>
+        <div class="pdash-hero__art" aria-hidden="true">
+          <svg viewBox="0 0 220 160" role="presentation">
+            <ellipse cx="160" cy="142" rx="40" ry="10" fill="#ead9b8" opacity=".45"/>
+            <path d="M48 118V70l62-32 62 32v48" fill="#fff" stroke="#e4d6c0"/>
+            <rect x="96" y="86" width="28" height="32" fill="#f3e7d2" stroke="#e4d6c0"/>
+            <path d="M28 122c10-22 28-16 34 0 8-16 24-12 28 6-16-4-30 8-34 20-12-6-24-8-28-26z" fill="#d8c4a2" opacity=".75"/>
+          </svg>
+        </div>
+      </header>
+
       @if (error) { <p class="error">{{ error }}</p> }
       @if (saved) { <p class="notice">Venue details saved.</p> }
-      @for (venue of venues; track venue.id) {
-        <article class="card">
-          <h3>{{ venue.name }} @if (venue.verified) { <span class="badge-inline badge-inline--ok">✓ Manch Verified</span> }</h3>
-          <p>{{ venue.address }}</p>
-          <p>{{ venue.minCapacity }}–{{ venue.maxCapacity }} guests · {{ venue.minPrice | inr }}–{{ venue.maxPrice | inr }}</p>
-          <div class="chips">
-            @for (item of venue.facilities; track item) { <span class="chip">{{ item }}</span> }
+
+      @if (loading) {
+        <div class="pleads-board--skel" aria-busy="true" aria-label="Loading venue"></div>
+      } @else if (!venues.length) {
+        <div class="pvenue-card pleads-empty">
+          <div class="pleads-empty__art" aria-hidden="true">
+            <svg viewBox="0 0 180 130" role="presentation">
+              <ellipse cx="90" cy="114" rx="46" ry="10" fill="#ead9b8" opacity=".5"/>
+              <path d="M48 108V68l42-24 42 24v40" fill="#fff" stroke="#e4d6c0"/>
+              <rect x="78" y="84" width="24" height="24" fill="#f3e7d2" stroke="#e4d6c0"/>
+            </svg>
           </div>
-          <div class="toolbar">
-            <button class="btn btn-primary" type="button" (click)="edit(venue.id)">Edit listing</button>
-          </div>
-        </article>
+          <h2>No venue listed yet</h2>
+          <p>Your venue listing will appear here once it is available on Manch.</p>
+        </div>
+      } @else {
+        @for (venue of details; track venue.id) {
+          <article class="pvenue-card">
+            <header class="pvenue-card__head">
+              <div class="pvenue-card__media">
+                @if (cover(venue)) {
+                  <img [src]="cover(venue)" [alt]="venue.name" />
+                } @else {
+                  <div class="pvenue-card__ph" aria-hidden="true">{{ venue.name.charAt(0) }}</div>
+                }
+              </div>
+              <div class="pvenue-card__intro">
+                <div class="pvenue-card__title">
+                  <h2>{{ venue.name }}</h2>
+                  @if (venue.verified) {
+                    <span class="pvenue-status is-ok">Verified</span>
+                  } @else {
+                    <span class="pvenue-status">Pending verification</span>
+                  }
+                </div>
+                @if (venue.rating) {
+                  <p class="pvenue-rating">★ {{ venue.rating }} · {{ venue.reviewCount }} reviews · {{ labelFor(venue.venueType) }}</p>
+                } @else {
+                  <p class="pvenue-rating">{{ labelFor(venue.venueType) }}</p>
+                }
+                <dl class="pvenue-stats">
+                  <div>
+                    <dt>Location</dt>
+                    <dd>{{ venue.city }}{{ venue.area ? ', ' + venue.area : '' }}</dd>
+                  </div>
+                  <div>
+                    <dt>Guest capacity</dt>
+                    <dd>{{ venue.minCapacity }}–{{ venue.maxCapacity }} guests</dd>
+                  </div>
+                  <div>
+                    <dt>Price range</dt>
+                    <dd>{{ venue.minPrice | inr }} – {{ venue.maxPrice | inr }}</dd>
+                  </div>
+                </dl>
+                <div class="pvenue-card__cta">
+                  <button class="btn btn-primary" type="button" (click)="edit(venue.id)">Edit listing</button>
+                </div>
+              </div>
+            </header>
+
+            <aside class="pvenue-listing">
+              <div>
+                <h3>Listing status</h3>
+                <p>{{ venue.verified ? 'Verified' : 'Pending' }}</p>
+              </div>
+            </aside>
+
+            @if (venue.description) {
+              <section class="pvenue-block">
+                <h3>Venue overview</h3>
+                <p>{{ venue.description }}</p>
+              </section>
+            }
+            <section class="pvenue-grid">
+              <div>
+                <h3>Location</h3>
+                <p>{{ venue.address }}</p>
+                <p>{{ venue.area }}, {{ venue.city }}</p>
+              </div>
+              <div>
+                <h3>Guest capacity</h3>
+                <p>{{ venue.minCapacity }}–{{ venue.maxCapacity }} guests</p>
+              </div>
+              <div>
+                <h3>Pricing</h3>
+                <p>{{ venue.minPrice | inr }} – {{ venue.maxPrice | inr }}</p>
+              </div>
+              @if (venue.ownerName) {
+                <div>
+                  <h3>Contact</h3>
+                  <p>{{ venue.ownerName }}</p>
+                </div>
+              }
+            </section>
+            @if (venue.packagesNotes) {
+              <section class="pvenue-block">
+                <h3>Packages</h3>
+                <p>{{ venue.packagesNotes }}</p>
+              </section>
+            }
+            <section class="pvenue-block">
+              <h3>Facilities</h3>
+              <div class="pvenue-facilities">
+                @for (item of chipsFor(venue); track item) {
+                  <span class="pvenue-chip" [class.is-on]="hasListed(venue, item)">{{ item }}</span>
+                }
+              </div>
+            </section>
+          </article>
+        }
       }
+
       @if (form && editingId) {
-        <form class="card form" (ngSubmit)="save()">
-          <h2>Edit venue</h2>
+        <form class="pvenue-form" id="venue-edit" (ngSubmit)="save()">
+          <h2>Edit listing</h2>
           <p class="muted tiny">You cannot change verification, ratings, reviews or customer photos.</p>
           <div class="form-grid">
             <label>Name <input [(ngModel)]="form.name" name="name" required /></label>
@@ -50,9 +164,12 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
           <label>Description <textarea [(ngModel)]="form.description" name="description" rows="4" required></textarea></label>
           <label>Packages <textarea [(ngModel)]="form.packagesNotes" name="packagesNotes" rows="2"></textarea></label>
           <p class="label">Facilities</p>
-          <div class="chips">
+          <div class="pvenue-facilities">
             @for (item of facilityOptions; track item) {
-              <label class="chip"><input type="checkbox" [checked]="hasFacility(item)" (change)="toggleFacility(item, $event)" /> {{ item }}</label>
+              <label class="pvenue-chip" [class.is-on]="hasFacility(item)">
+                <input type="checkbox" [checked]="hasFacility(item)" (change)="toggleFacility(item, $event)" />
+                {{ item }}
+              </label>
             }
           </div>
           <label>Add official photo URL
@@ -78,12 +195,14 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
 })
 export class PartnerVenueComponent implements OnInit {
   venues: VenueSummary[] = [];
+  details: VenueDetail[] = [];
   editingId: number | null = null;
   form: any = null;
   newImageUrl = '';
   error = '';
   saved = false;
   saving = false;
+  loading = true;
   facilityOptions = FACILITY_OPTIONS;
   venueTypes = VENUE_TYPES;
 
@@ -94,7 +213,44 @@ export class PartnerVenueComponent implements OnInit {
   }
 
   load(): void {
-    this.venueService.partnerVenues().subscribe(res => this.venues = res.data || []);
+    this.loading = true;
+    this.venueService.partnerVenues().subscribe({
+      next: res => {
+        this.venues = res.data || [];
+        if (!this.venues.length) {
+          this.details = [];
+          this.loading = false;
+          return;
+        }
+        forkJoin(this.venues.map(venue => this.venueService.get(venue.id).pipe(
+          catchError(() => of({
+            success: true,
+            message: '',
+            data: { ...venue, description: '', imageUrls: [], reviews: [] } as VenueDetail
+          }))
+        ))).subscribe(results => {
+          this.details = results.map(item => item.data);
+          this.loading = false;
+        });
+      },
+      error: () => {
+        this.error = 'Unable to load venue listing.';
+        this.loading = false;
+      }
+    });
+  }
+
+  cover(venue: VenueDetail): string {
+    return venue.primaryImageUrl || venue.imageUrls[0] || '';
+  }
+
+  chipsFor(venue: VenueDetail): string[] {
+    const extra = (venue.facilities || []).filter(item => !this.facilityOptions.includes(item));
+    return [...this.facilityOptions, ...extra];
+  }
+
+  hasListed(venue: VenueDetail, name: string): boolean {
+    return (venue.facilities || []).includes(name);
   }
 
   edit(id: number): void {
@@ -119,6 +275,7 @@ export class PartnerVenueComponent implements OnInit {
           facilities: [...(venue.facilities || [])],
           imageUrls: [...(venue.imageUrls || [])]
         };
+        setTimeout(() => document.getElementById('venue-edit')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 0);
       },
       error: err => this.error = err.message
     });
@@ -172,5 +329,9 @@ export class PartnerVenueComponent implements OnInit {
         this.saving = false;
       }
     });
+  }
+
+  labelFor(type: string): string {
+    return (type || '').toLowerCase().replace(/_/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase());
   }
 }

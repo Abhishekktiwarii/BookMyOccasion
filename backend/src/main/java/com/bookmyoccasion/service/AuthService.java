@@ -5,6 +5,7 @@ import com.bookmyoccasion.dto.AuthResponse;
 import com.bookmyoccasion.dto.ForgotPasswordRequest;
 import com.bookmyoccasion.dto.LoginRequest;
 import com.bookmyoccasion.dto.SignupRequest;
+import com.bookmyoccasion.dto.UpdateProfileRequest;
 import com.bookmyoccasion.dto.UserDto;
 import com.bookmyoccasion.entity.User;
 import com.bookmyoccasion.entity.Venue;
@@ -145,6 +146,34 @@ public class AuthService {
     @Transactional(readOnly = true)
     public UserDto currentUser() {
         return mapper.toUserDto(requireUser());
+    }
+
+    @Transactional
+    public UserDto updateProfile(UpdateProfileRequest request) {
+        User user = userRepository.findById(requireUser().getId())
+                .orElseThrow(() -> new UnauthorizedException("Please login to continue."));
+        String name = safe(request.getName());
+        String email = normalizeEmail(request.getEmail());
+        String phone = normalizePhone(request.getPhone());
+        if (name.length() < 2) {
+            throw new BadRequestException("Please enter your full name.");
+        }
+        if (!EMAIL.matcher(email).matches()) {
+            throw new BadRequestException("Please enter a valid email address.");
+        }
+        if (!PHONE.matcher(phone).matches()) {
+            throw new BadRequestException("Please enter a valid 10-digit Indian mobile number.");
+        }
+        if (userRepository.findByEmailIgnoreCase(email).filter(other -> !other.getId().equals(user.getId())).isPresent()) {
+            throw new BadRequestException("An account with this email already exists.");
+        }
+        if (userRepository.findByPhone(phone).filter(other -> !other.getId().equals(user.getId())).isPresent()) {
+            throw new BadRequestException("An account with this phone number already exists.");
+        }
+        user.setName(name);
+        user.setEmail(email);
+        user.setPhone(phone);
+        return mapper.toUserDto(userRepository.save(user));
     }
 
     public User requireUser() {

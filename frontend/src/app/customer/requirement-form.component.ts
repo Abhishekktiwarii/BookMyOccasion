@@ -13,7 +13,6 @@ import { VenueService } from '../core/services/venue.service';
     <section class="find-page">
       <header class="find-hero">
         <div class="find-hero__copy">
-          <p class="find-eyebrow">Customer</p>
           <h1>Find My Venue</h1>
           <p class="find-hero__lead">Tell us what you're planning. We'll find<br />the right venues for you.</p>
           <p class="find-hero__body">Share your event requirements once and Manch will match you with the most relevant venues based on location, date, guest count, budget and preferences.</p>
@@ -38,37 +37,27 @@ import { VenueService } from '../core/services/venue.service';
         </div>
       </header>
 
-      <ol class="find-steps" aria-label="How Find My Venue works">
-        <li class="is-current">
-          <span>01</span>
-          <strong>Event</strong>
-          <p>Tell us about your event</p>
-        </li>
-        <li>
-          <span>02</span>
-          <strong>Location &amp; Date</strong>
-          <p>When &amp; where</p>
-        </li>
-        <li>
-          <span>03</span>
-          <strong>Budget &amp; Guests</strong>
-          <p>Set your range</p>
-        </li>
-        <li>
-          <span>04</span>
-          <strong>Preferences</strong>
-          <p>What matters most</p>
-        </li>
+      <ol class="find-steps" aria-label="Find My Venue steps">
+        @for (item of steps; track item.id) {
+          <li [class.is-current]="step === item.id" [class.is-done]="step > item.id">
+            <button type="button" (click)="goToStep(item.id)" [attr.aria-current]="step === item.id ? 'step' : null">
+              <span>{{ step > item.id ? '✓' : item.num }}</span>
+              <strong>{{ item.title }}</strong>
+              <p>{{ item.hint }}</p>
+            </button>
+          </li>
+        }
       </ol>
 
       <form class="find-card" (ngSubmit)="submit()" novalidate>
         <header class="find-card__head">
           <div>
-            <h2>Tell us about your event</h2>
-            <p>Start with the basics</p>
+            <h2>{{ currentStep.title }}</h2>
+            <p>{{ currentStep.cardHint }}</p>
           </div>
         </header>
 
+        <div id="find-step-1" (focusin)="setStep(1)">
         <label class="find-label">
           <span class="find-label__row">
             Describe your event in your own words
@@ -100,24 +89,32 @@ import { VenueService } from '../core/services/venue.service';
               }
             </select>
           </label>
-          <label class="find-label">City
-            <input [(ngModel)]="form.city" name="city" required list="cities" autocomplete="address-level2" />
-            <datalist id="cities">
-              @for (city of cities; track city) { <option [value]="city"></option> }
-            </datalist>
-          </label>
-          <label class="find-label">Event date
-            <input type="date" [(ngModel)]="form.eventDate" name="eventDate" required />
-          </label>
-          <label class="find-label">Guest count
-            <input type="number" min="1" [(ngModel)]="form.guestCount" name="guestCount" required />
-          </label>
+        </div>
         </div>
 
-        <div class="find-section">
+        <div class="find-section" id="find-step-2" (focusin)="setStep(2)">
+          <h3>Location &amp; date</h3>
+          <p class="find-hint">When and where is the event?</p>
+          <div class="find-grid">
+            <label class="find-label">City
+              <input [(ngModel)]="form.city" name="city" required list="cities" autocomplete="address-level2" />
+              <datalist id="cities">
+                @for (city of cities; track city) { <option [value]="city"></option> }
+              </datalist>
+            </label>
+            <label class="find-label">Event date
+              <input type="date" [(ngModel)]="form.eventDate" name="eventDate" required />
+            </label>
+          </div>
+        </div>
+
+        <div class="find-section" id="find-step-3" (focusin)="setStep(3)">
           <h3>Size &amp; budget</h3>
           <p class="find-hint">Help us narrow down the best options</p>
           <div class="find-grid">
+            <label class="find-label">Guest count
+              <input type="number" min="1" [(ngModel)]="form.guestCount" name="guestCount" required />
+            </label>
             <label class="find-label">Min budget (₹)
               <span class="find-rupee">
                 <input type="number" min="0" [(ngModel)]="form.minBudget" name="minBudget" required />
@@ -131,7 +128,7 @@ import { VenueService } from '../core/services/venue.service';
           </div>
         </div>
 
-        <div class="find-section">
+        <div class="find-section" id="find-step-4" (focusin)="setStep(4)">
           <h3>What matters to you?</h3>
           <p class="find-hint">Choose everything you'd like your venue to have.</p>
           <div class="find-facilities" role="group" aria-label="Venue facilities">
@@ -173,7 +170,6 @@ import { VenueService } from '../core/services/venue.service';
               </button>
             }
           </div>
-        </div>
 
         <label class="find-label">
           Anything else?
@@ -185,6 +181,7 @@ import { VenueService } from '../core/services/venue.service';
             placeholder="Prefer a lawn with indoor backup, valet parking, vegetarian + non-veg counters..."
           ></textarea>
         </label>
+        </div>
 
         <button class="btn btn-primary find-submit" type="submit" [disabled]="saving">
           {{ saving ? 'Finding your best venues...' : 'Find My Venues →' }}
@@ -229,6 +226,13 @@ export class RequirementFormComponent implements OnInit {
   parsing = false;
   saving = false;
   error = '';
+  step = 1;
+  readonly steps = [
+    { id: 1, num: '01', title: 'Event', hint: 'Tell us about your event', cardHint: 'Start with the basics' },
+    { id: 2, num: '02', title: 'Location & Date', hint: 'When & where', cardHint: 'Choose the city and event date' },
+    { id: 3, num: '03', title: 'Budget & Guests', hint: 'Set your range', cardHint: 'Help us narrow down the best options' },
+    { id: 4, num: '04', title: 'Preferences', hint: 'What matters most', cardHint: 'Choose facilities and any extra notes' }
+  ];
   form: CreateRequirement = {
     eventType: 'WEDDING',
     city: 'Pune',
@@ -251,6 +255,24 @@ export class RequirementFormComponent implements OnInit {
     if (this.parsing) return 'Reading your description…';
     if (!this.aiAvailable) return 'AI parsing unavailable — use the form';
     return 'Manch can fill the form from your description.';
+  }
+
+  get currentStep() {
+    return this.steps[this.step - 1] ?? this.steps[0];
+  }
+
+  setStep(step: number): void {
+    if (this.step !== step) {
+      this.step = step;
+    }
+  }
+
+  goToStep(step: number): void {
+    this.step = step;
+    const section = document.getElementById('find-step-' + step);
+    const field = section?.querySelector<HTMLElement>('input, select, textarea, button.find-facility');
+    field?.focus();
+    section?.scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block: 'center' });
   }
 
   ngOnInit(): void {

@@ -109,7 +109,7 @@ type EnquiryKind = 'converted' | 'quotes-received' | 'quotes-pending' | 'brief-s
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M16 16l5 5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
             <input type="search" [(ngModel)]="search" name="search" placeholder="Search by event type, city or date" />
           </label>
-          <label>
+          <label class="enq-field">
             <span class="sr-only">Filter by event</span>
             <select [(ngModel)]="eventFilter" name="eventFilter">
               <option value="">All Events</option>
@@ -118,7 +118,7 @@ type EnquiryKind = 'converted' | 'quotes-received' | 'quotes-pending' | 'brief-s
               }
             </select>
           </label>
-          <label>
+          <label class="enq-field">
             <span class="sr-only">Filter by status</span>
             <select [(ngModel)]="statusFilter" name="statusFilter">
               <option value="">All Status</option>
@@ -128,13 +128,17 @@ type EnquiryKind = 'converted' | 'quotes-received' | 'quotes-pending' | 'brief-s
               <option value="converted">Converted</option>
             </select>
           </label>
-          <label class="enq-dates">
-            <span class="sr-only">Date range</span>
+          <label class="enq-date">
+            <span class="sr-only">Start date</span>
             <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 3v4M16 3v4M3 10h18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
-            <input type="date" [(ngModel)]="dateFrom" name="dateFrom" [attr.aria-label]="'From date'" />
-            <input type="date" [(ngModel)]="dateTo" name="dateTo" [attr.aria-label]="'To date'" />
+            <input type="date" [(ngModel)]="dateFrom" name="dateFrom" aria-label="Start date" />
           </label>
-          <label>
+          <label class="enq-date">
+            <span class="sr-only">End date</span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 3v4M16 3v4M3 10h18" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <input type="date" [(ngModel)]="dateTo" name="dateTo" aria-label="End date" />
+          </label>
+          <label class="enq-sort">
             <span class="sr-only">Sort</span>
             <select [(ngModel)]="sort" name="sort">
               <option value="newest">Newest First</option>
@@ -142,6 +146,10 @@ type EnquiryKind = 'converted' | 'quotes-received' | 'quotes-pending' | 'brief-s
               <option value="event">Event Date</option>
             </select>
           </label>
+          <button class="btn btn-ghost enq-filter-btn" type="button" (click)="resetFilters()">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M7 12h10M10 17h4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+            Filters
+          </button>
         </form>
 
         @if (!filtered.length) {
@@ -273,6 +281,15 @@ export class EnquiriesComponent implements OnInit {
 
   ngOnInit(): void {
     this.load();
+  }
+
+  resetFilters(): void {
+    this.search = '';
+    this.eventFilter = '';
+    this.statusFilter = '';
+    this.dateFrom = '';
+    this.dateTo = '';
+    this.sort = 'newest';
   }
 
   get filtered(): EventRequirement[] {

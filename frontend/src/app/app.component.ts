@@ -12,7 +12,7 @@ import { FooterComponent } from './shared/components/footer.component';
     @if (!isAuthRoute() && !isLanding()) {
       <app-navbar />
     }
-    <main [class.shell]="showShell()" [class.full-bleed]="!showShell()" [class.admin-bleed]="isAdmin()">
+    <main [class.shell]="showShell()" [class.full-bleed]="!showShell()" [class.admin-bleed]="isAdmin()" [class.partner-shell]="isPartner()" [class.customer-shell]="isCustomer()">
       <router-outlet />
     </main>
     @if (showFooter()) {
@@ -24,6 +24,8 @@ export class AppComponent {
   readonly isAuthRoute = signal(false);
   readonly isLanding = signal(false);
   readonly isAdmin = signal(false);
+  readonly isPartner = signal(false);
+  readonly isCustomer = signal(false);
 
   constructor(router: Router) {
     this.sync(router.url);
@@ -44,7 +46,11 @@ export class AppComponent {
     this.isAuthRoute.set(/^\/(login|signup|forgot-password)$/.test(path));
     this.isLanding.set(path === '/' || path === '');
     this.isAdmin.set(path === '/admin' || path.startsWith('/admin/'));
+    this.isPartner.set(path === '/partner' || path.startsWith('/partner/'));
+    this.isCustomer.set(!this.isAuthRoute() && !this.isLanding() && !this.isAdmin() && !this.isPartner());
     document.documentElement.classList.toggle('auth-lock', this.isAuthRoute());
     document.documentElement.classList.toggle('admin-lock', this.isAdmin());
+    document.documentElement.classList.toggle('partner-lock', this.isPartner());
+    document.documentElement.classList.toggle('customer-lock', this.isCustomer());
   }
 }

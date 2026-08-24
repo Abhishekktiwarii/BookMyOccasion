@@ -27,6 +27,7 @@ import { PartnerQuotesComponent } from './partner/partner-quotes.component';
 import { PartnerBookingsComponent } from './partner/partner-bookings.component';
 import { PartnerWalletComponent } from './partner/partner-wallet.component';
 import { PartnerVenueComponent } from './partner/partner-venue.component';
+import { PartnerProfileComponent } from './partner/partner-profile.component';
 import { AdminLayoutComponent } from './admin/admin-layout.component';
 import { AdminDashboardComponent } from './admin/admin-dashboard.component';
 import { AdminVenuesComponent } from './admin/admin-venues.component';
@@ -69,6 +70,7 @@ export const routes: Routes = [
   { path: 'customer/booking-summary/:quoteId', component: BookingSummaryComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
   { path: 'customer/booking/:quoteId', component: BookingPrepareComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
   { path: 'customer/bookings', component: BookingsComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
+  { path: 'customer/profile', component: PartnerProfileComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
   { path: 'customer/bookings/:id', component: BookingDetailComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
   { path: 'customer/invoices/:id', component: InvoiceComponent, canActivate: [roleGuard(['CUSTOMER', 'ADMIN'])] },
   { path: 'booking/:id', redirectTo: 'customer/bookings/:id', pathMatch: 'full' },
@@ -82,6 +84,8 @@ export const routes: Routes = [
   { path: 'partner/bookings', component: PartnerBookingsComponent, canActivate: [roleGuard(['VENUE_PARTNER', 'ADMIN'])] },
   { path: 'partner/wallet', component: PartnerWalletComponent, canActivate: [roleGuard(['VENUE_PARTNER', 'ADMIN'])] },
   { path: 'partner/venue', component: PartnerVenueComponent, canActivate: [roleGuard(['VENUE_PARTNER', 'ADMIN'])] },
+  { path: 'partner/profile', component: PartnerProfileComponent, canActivate: [roleGuard(['VENUE_PARTNER', 'ADMIN'])] },
+  { path: 'venue/profile', redirectTo: 'partner/profile', pathMatch: 'full' },
   {
     path: 'admin',
     component: AdminLayoutComponent,
