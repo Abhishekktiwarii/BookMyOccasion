@@ -12,7 +12,7 @@ import { FooterComponent } from './shared/components/footer.component';
     @if (!isAuthRoute() && !isLanding()) {
       <app-navbar />
     }
-    <main [class.shell]="showShell()" [class.full-bleed]="!showShell()" [class.admin-bleed]="isAdmin()" [class.partner-shell]="isPartner()" [class.customer-shell]="isCustomer()">
+    <main [class.shell]="showShell()" [class.full-bleed]="!showShell()" [class.admin-shell]="isAdmin()" [class.partner-shell]="isPartner()" [class.customer-shell]="isCustomer()">
       <router-outlet />
     </main>
     @if (showFooter()) {
@@ -34,11 +34,11 @@ export class AppComponent {
   }
 
   showShell(): boolean {
-    return !this.isAuthRoute() && !this.isLanding() && !this.isAdmin();
+    return !this.isAuthRoute() && !this.isLanding();
   }
 
   showFooter(): boolean {
-    return !this.isAuthRoute() && !this.isLanding() && !this.isAdmin();
+    return !this.isAuthRoute() && !this.isLanding();
   }
 
   private sync(url: string): void {

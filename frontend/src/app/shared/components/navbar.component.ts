@@ -3,20 +3,22 @@ import { Router, RouterLink, RouterLinkActive } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ROLE_LABELS } from '../../core/models/models';
 import { VenuePartnerNavbarComponent } from './venue-partner-navbar.component';
+import { AdminNavbarComponent } from '../../admin/admin-navbar.component';
 import { ConfirmDialogComponent } from './confirm-dialog.component';
 
 @Component({
   selector: 'app-navbar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, VenuePartnerNavbarComponent, ConfirmDialogComponent],
+  imports: [RouterLink, RouterLinkActive, VenuePartnerNavbarComponent, AdminNavbarComponent, ConfirmDialogComponent],
   template: `
     @if (role === 'VENUE_PARTNER') {
       <app-venue-partner-navbar />
+    } @else if (role === 'ADMIN') {
+      <app-admin-navbar />
     } @else {
     <header
       class="nav"
       [class.nav--public]="!auth.isAuthenticated()"
-      [class.nav--admin]="role === 'ADMIN'"
       [class.nav--customer]="role === 'CUSTOMER'"
       [class.is-open]="navOpen"
     >
@@ -48,7 +50,7 @@ import { ConfirmDialogComponent } from './confirm-dialog.component';
         </a>
 
         @if (auth.isAuthenticated()) {
-          <nav class="nav__links" id="customer-nav" [attr.aria-label]="role === 'CUSTOMER' ? 'Customer' : 'Primary'">
+          <nav class="nav__links" id="customer-nav" aria-label="Customer">
             @if (role === 'CUSTOMER') {
               <a routerLink="/home" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">
                 <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 11.2 12 4.8l7.5 6.4V20a1.5 1.5 0 0 1-1.5 1.5h-4.2v-6.2H10.2V21.5H6A1.5 1.5 0 0 1 4.5 20z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
@@ -74,9 +76,6 @@ import { ConfirmDialogComponent } from './confirm-dialog.component';
                 <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="4.5" width="7" height="15" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="13.5" y="4.5" width="7" height="15" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 9h1.6M6.2 12.5h1.6M16.2 9h1.6M16.2 12.5h1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
                 Compare
               </a>
-            }
-            @if (role === 'ADMIN') {
-              <a routerLink="/admin" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Control center</a>
             }
           </nav>
 

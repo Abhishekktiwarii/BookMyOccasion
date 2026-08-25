@@ -1,4 +1,5 @@
 import { Component, OnInit } from '@angular/core';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { AdminDashboard } from '../core/models/models';
 import { MarketplaceService } from '../core/services/marketplace.service';
 import { InrPipe } from '../shared/pipes/inr.pipe';
@@ -6,11 +7,16 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
 @Component({
   selector: 'app-admin-finance',
   standalone: true,
-  imports: [InrPipe],
+  imports: [InrPipe, RouterLink, RouterLinkActive],
   template: `
     <section class="admin-page">
       <p class="eyebrow">Finance</p>
       <h1>Financial overview</h1>
+      <nav class="admin-subnav" aria-label="Finance">
+        <a routerLink="/admin/finance" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Overview</a>
+        <a routerLink="/admin/wallets" routerLinkActive="active">Wallets</a>
+        <a routerLink="/admin/transactions" routerLinkActive="active">Transactions</a>
+      </nav>
       @if (error) { <p class="error">{{ error }}</p> }
       <div class="metrics">
         <article class="metric"><span>Total GMV</span><strong>{{ (stats?.gmv ?? stats?.totalGmv) | inr:true }}</strong><p class="muted tiny">{{ (stats?.gmv ?? stats?.totalGmv) | inr }}</p></article>

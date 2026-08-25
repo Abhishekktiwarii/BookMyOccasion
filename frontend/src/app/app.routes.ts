@@ -107,7 +107,8 @@ export const routes: Routes = [
       { path: 'transactions', component: AdminTransactionsComponent },
       { path: 'transactions/:id', component: AdminTransactionDetailComponent },
       { path: 'reviews', component: AdminReviewsComponent },
-      { path: 'reviews/:id', component: AdminReviewDetailComponent }
+      { path: 'reviews/:id', component: AdminReviewDetailComponent },
+      { path: 'profile', component: PartnerProfileComponent }
     ]
   },
   { path: '**', redirectTo: '' }

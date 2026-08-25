@@ -1,5 +1,5 @@
 import { Component, OnInit } from '@angular/core';
-import { RouterLink } from '@angular/router';
+import { RouterLink, RouterLinkActive } from '@angular/router';
 import { WalletTransaction } from '../core/models/models';
 import { MarketplaceService } from '../core/services/marketplace.service';
 import { InrPipe } from '../shared/pipes/inr.pipe';
@@ -7,10 +7,16 @@ import { InrPipe } from '../shared/pipes/inr.pipe';
 @Component({
   selector: 'app-admin-transactions',
   standalone: true,
-  imports: [RouterLink, InrPipe],
+  imports: [RouterLink, RouterLinkActive, InrPipe],
   template: `
     <section class="admin-page">
+      <p class="eyebrow">Finance</p>
       <h1>Wallet transactions</h1>
+      <nav class="admin-subnav" aria-label="Finance">
+        <a routerLink="/admin/finance">Overview</a>
+        <a routerLink="/admin/wallets">Wallets</a>
+        <a routerLink="/admin/transactions" routerLinkActive="active">Transactions</a>
+      </nav>
       <div class="toolbar">
         <button class="btn" [class.btn-primary]="type === 'all'" [class.btn-ghost]="type !== 'all'" type="button" (click)="type = 'all'">All</button>
         @for (item of types; track item) {
