@@ -1,0 +1,14 @@
+target/
+.git/
+.gitignore
+.idea/
+.vscode/
+*.iml
+.DS_Store
+*.log
+uploads/
+.env
+.env.local
+application-local.yml
+src/main/resources/application-local.yml
+mvnw.cmd
