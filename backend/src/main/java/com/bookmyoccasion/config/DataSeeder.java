@@ -68,7 +68,7 @@ public class DataSeeder implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final EntityManager entityManager;
 
-    @Value("${app.demo.password:Manch@2026}")
+    @Value("${app.demo.password:}")
     private String demoPassword;
 
     public DataSeeder(

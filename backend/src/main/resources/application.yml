@@ -1,13 +1,15 @@
 server:
-  port: 8080
+  port: ${PORT:8080}
 
 spring:
   application:
     name: book-my-occasion
+  config:
+    import: optional:file:./application-local.yml,optional:file:./backend/application-local.yml
   datasource:
-    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/book_my_occasion?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
-    username: root
-    password: Abhishek@123
+    url: jdbc:mysql://${DB_HOST:localhost}:${DB_PORT:3306}/book_my_occasion?createDatabaseIfNotExist=true&sslMode=${DB_SSL_MODE:REQUIRED}&allowPublicKeyRetrieval=true&serverTimezone=Asia/Kolkata
+    username: ${DB_USERNAME}
+    password: ${DB_PASSWORD}
   jpa:
     hibernate:
       ddl-auto: update
@@ -27,15 +29,20 @@ spring:
 app:
   commission-rate: 0.08
   storage:
-    type: local
-    local-dir: ./uploads
+    type: ${STORAGE_TYPE:local}
+    local-dir: ${STORAGE_LOCAL_DIR:./uploads}
+    s3:
+      bucket: ${AWS_S3_BUCKET:}
+      region: ${AWS_S3_REGION:}
+      access-key: ${AWS_ACCESS_KEY_ID:}
+      secret-key: ${AWS_SECRET_ACCESS_KEY:}
   cors:
-    allowed-origins: http://localhost:4200
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200}
   jwt:
-    secret: ${JWT_SECRET:manch-local-dev-only-set-JWT_SECRET-in-production}
+    secret: ${JWT_SECRET}
     expiration-ms: ${JWT_EXPIRATION_MS:86400000}
   demo:
-    password: ${APP_DEMO_PASSWORD:Manch@2026}
+    password: ${APP_DEMO_PASSWORD:}
 
 openai:
   api-key: ${OPENAI_API_KEY:}

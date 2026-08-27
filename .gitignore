@@ -10,6 +10,7 @@
 # Env / secrets
 .env
 .env.local
+backend/application-local.yml
 backend/src/main/resources/application-local.yml
 uploads/
 
@@ -23,3 +24,4 @@ npm-debug.log*
 
 # Maven wrapper jar is committed; local maven download is not
 .mvn/wrapper/maven-wrapper.jar.download
+book_my_occasion_backup.sql
