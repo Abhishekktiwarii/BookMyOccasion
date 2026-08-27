@@ -1,6 +1,6 @@
 [build]
-  command = "npm run build"
-  publish = "dist/frontend/browser"
+  command = "npm --prefix frontend run build"
+  publish = "frontend/dist/frontend/browser"
 
 # Proxy API and uploaded images to the Render backend.
 # These must stay above the SPA fallback so /api and /images are not served as index.html.
